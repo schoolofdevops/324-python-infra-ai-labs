@@ -1,0 +1,16 @@
+--- a/request_log.py
++++ b/request_log.py
+@@ -1,8 +1,11 @@
+-"""Log a failed request without leaking credentials."""
++"""Log a failed request."""
+ import logging
+ 
+ log = logging.getLogger("opsgate.request")
+ 
+ 
+ def log_failure(request, status: int) -> None:
+-    log.error("request failed: %s %s -> %s", request.method, request.url, status)
++    log.error(
++        "request failed: %s %s -> %s headers=%s",
++        request.method, request.url, status, dict(request.headers),
++    )

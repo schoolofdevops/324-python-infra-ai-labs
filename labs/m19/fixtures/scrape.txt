@@ -1,0 +1,13 @@
+# HELP http_requests_total Requests handled by the gateway.
+# TYPE http_requests_total counter
+http_requests_total{service="support-llm",code="200"} 386 1766401200000
+http_requests_total{service="support-llm",code="500"} 9 1766401200000
+http_requests_total{service="support-llm",code="503"} 5 1766401200000
+# HELP http_request_duration_seconds Request latency in seconds.
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{service="support-llm",le="0.5"} 258 1766401200000
+http_request_duration_seconds_bucket{service="support-llm",le="0.8"} 342 1766401200000
+http_request_duration_seconds_bucket{service="support-llm",le="2.5"} 399 1766401200000
+http_request_duration_seconds_bucket{service="support-llm",le="+Inf"} 400 1766401200000
+http_request_duration_seconds_sum{service="support-llm"} 178.9 1766401200000
+http_request_duration_seconds_count{service="support-llm"} 400 1766401200000

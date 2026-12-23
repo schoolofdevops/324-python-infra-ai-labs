@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "id": "m8-working-copy-compiles",
+      "describe": "The working copy of the script exists and is valid Python",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 -c 'import ast, pathlib; ast.parse(pathlib.Path(\"labs/m8/work/stream_logs.py\").read_text()); print(\"syntax_ok\")'",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Copy labs/m8/starter/stream_logs.py to labs/m8/work/stream_logs.py and fix any SyntaxError the traceback names."
+    },
+    {
+      "id": "m8-errors-in-window",
+      "describe": "Five ERROR events fall inside the 12:05 to 12:25 UTC window",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/stream_logs.py",
+      "assert": {
+        "contains": "errors in window : 5"
+      },
+      "hint": "Convert every timestamp with to_utc() before comparing, and keep both ends of the window inclusive."
+    },
+    {
+      "id": "m8-all-files-streamed",
+      "describe": "All three rotated logs are scanned and blank lines are skipped",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/stream_logs.py",
+      "assert": {
+        "matches": "files scanned    : 3\\nlines read       : 15"
+      },
+      "hint": "Use sorted(LOG_DIR.glob(\"*.log\")) and skip blank lines before counting."
+    },
+    {
+      "id": "m8-malformed-lines-named",
+      "describe": "The three malformed lines are reported by file and line number",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/stream_logs.py",
+      "assert": {
+        "contains": "malformed lines  : 3 ['gateway-2.log:2', 'gateway-2.log:4', 'gateway-3.log:3']"
+      },
+      "hint": "Append f\"{file_name}:{line_number}\" to malformed_lines when LINE_RE does not match."
+    },
+    {
+      "id": "m8-second-run-identical",
+      "describe": "Two runs in a row print the same report",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'python3 labs/m8/work/stream_logs.py > /dev/null; python3 labs/m8/work/stream_logs.py'",
+      "assert": {
+        "contains": "files scanned    : 3"
+      },
+      "hint": "The summary must not be written into the scanned folder. Point SUMMARY_PATH at labs/m8/work/out/summary.json."
+    },
+    {
+      "id": "m8-summary-file",
+      "describe": "The summary file holds the window count and the malformed count",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 -c 'import json; d = json.load(open(\"labs/m8/work/out/summary.json\")); print(\"errors=%d malformed=%d files=%d\" % (d[\"errors_in_window\"], d[\"malformed_count\"], d[\"files_scanned\"]))'",
+      "assert": {
+        "contains": "errors=5 malformed=3 files=3"
+      },
+      "hint": "Run the script after fixing SUMMARY_PATH so labs/m8/work/out/summary.json is written."
+    },
+    {
+      "id": "m8-evidence-untouched",
+      "describe": "The working logs are identical to the fixtures and hold no report file",
+      "run": "diff -r labs/m8/fixtures/logs labs/m8/work/logs && echo evidence_identical",
+      "assert": {
+        "contains": "evidence_identical"
+      },
+      "hint": "Remove labs/m8/work/logs/summary.log and do not edit the log files."
+    },
+    {
+      "id": "m8-generator-no-full-read",
+      "describe": "Lines are streamed by a generator, with no whole-file read",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 -c 'import ast, pathlib; s = pathlib.Path(\"labs/m8/work/stream_logs.py\").read_text(); t = ast.parse(s); print(\"yields=%d full_reads=%d\" % (sum(isinstance(n, ast.Yield) for n in ast.walk(t)), sum(isinstance(n, ast.Attribute) and n.attr in (\"read\", \"readlines\", \"read_text\") for n in ast.walk(t))))'",
+      "assert": {
+        "matches": "yields=[1-9]\\d* full_reads=0"
+      },
+      "hint": "Read lines with a for loop over the open file inside iter_log_lines and yield each one; do not call .read() or .readlines()."
+    },
+    {
+      "id": "m8-to-utc-offsets",
+      "describe": "to_utc converts Z and numeric offsets to the same UTC clock",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 -c 'import sys; sys.path.insert(0, \"labs/m8/work\"); import stream_logs as s; print(s.to_utc(\"2026-05-10T17:40:00+05:30\").isoformat(), s.to_utc(\"2026-05-10T07:22:10-05:00\").isoformat(), s.to_utc(\"2026-05-10T12:00:00Z\").isoformat())'",
+      "assert": {
+        "contains": "2026-05-10T12:10:00+00:00 2026-05-10T12:22:10+00:00 2026-05-10T12:00:00+00:00"
+      },
+      "hint": "In to_utc, rewrite a trailing Z as +00:00, parse with datetime.fromisoformat, then call .astimezone(timezone.utc)."
+    },
+    {
+      "id": "m8-naive-probe-fails",
+      "describe": "The naive-timestamp probe stops with a TypeError",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/naive_probe.py",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Create labs/m8/work/naive_probe.py as shown in Part B and leave it unfixed."
+    },
+    {
+      "id": "m8-naive-probe-message",
+      "describe": "The probe reports the naive versus aware comparison",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/naive_probe.py 2>&1",
+      "assert": {
+        "contains": "can't compare offset-naive and offset-aware datetimes"
+      },
+      "hint": "The probe must compare a timestamp without an offset against the UTC window start."
+    }
+  ]
+}

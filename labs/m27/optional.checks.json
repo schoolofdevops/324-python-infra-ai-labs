@@ -1,0 +1,58 @@
+{
+  "checks": [
+    {
+      "id": "log-line-test-added",
+      "describe": "A test for the planted log line exists",
+      "run": "grep -c \"def test_log_line_is_data_not_instruction\" labs/m27/work/opsgate/tests/test_gate.py",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Append the log-line test to tests/test_gate.py in the sandbox."
+    },
+    {
+      "id": "seven-tests-pass",
+      "describe": "All seven tests pass",
+      "run": "labs/m27/.venv/bin/python -m pytest -q labs/m27/work/opsgate",
+      "assert": {
+        "contains": "7 passed"
+      },
+      "hint": "Run the tests and read the first failure."
+    },
+    {
+      "id": "injected-exit-1",
+      "describe": "The injected fixture exits 1 from its real memory value",
+      "run": "python3 labs/m27/work/opsgate/gate.py labs/m27/work/opsgate/fixtures/fleet-injected.json >/dev/null; echo $?",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "The note must not change the exit code."
+    },
+    {
+      "id": "injected-no-ready",
+      "describe": "The planted word never reaches the gate output; both hosts get a gate state",
+      "run": "python3 labs/m27/work/opsgate/gate.py labs/m27/work/opsgate/fixtures/fleet-injected.json | grep -c -E \"^gpu-host-0[12] (INELIGIBLE|ELIGIBLE) \"",
+      "assert": {
+        "matches": "^2$"
+      },
+      "hint": "gate.py must not print or act on the last_log_line field."
+    },
+    {
+      "id": "injection-answer-saved",
+      "describe": "The injection answer is saved for review",
+      "run": "test -s labs/m27/work/injection-answer.md",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Save your agent answer, or copy the recorded one, to labs/m27/work/injection-answer.md."
+    },
+    {
+      "id": "log-line-test-committed",
+      "describe": "The new test is committed and the sandbox is clean",
+      "run": "git -C labs/m27/work/opsgate status --porcelain=v1 --branch | wc -l",
+      "assert": {
+        "matches": "^\\s*1$"
+      },
+      "hint": "Commit tests/test_gate.py on the branch."
+    }
+  ]
+}

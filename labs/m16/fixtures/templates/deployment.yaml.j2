@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-worker
+  namespace: {{ namespace }}
+spec:
+  replicas: {{ replicas }}
+  selector:
+    matchLabels:
+      app: llm-worker
+  template:
+    metadata:
+      labels:
+        app: llm-worker
+    spec:
+      containers:
+      - name: inference
+        image: {{ image_repo }}:{{ image_tag }}
+        resources:
+          limits:
+            cpu: "{{ cpu_limit }}"
+            memory: {{ memory_limit }}
+            nvidia.com/gpu: {{ gpu_count }}
+        securityContext:
+          runAsNonRoot: true

@@ -1,0 +1,3 @@
+# Run the host preflight every 15 minutes.
+# minute  hour  day-of-month  month  day-of-week  command
+*/15 * * * * /opt/opsgate/labs/m12/schedule/run_preflight.sh

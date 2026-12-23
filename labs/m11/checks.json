@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "id": "broken-script",
+      "describe": "The starter script runs and loads two hosts",
+      "run": "python3 labs/m11/broken_inventory.py",
+      "assert": { "contains": "Loaded 2 hosts." },
+      "hint": "Run it from the repository root so labs/m11/inventory.json resolves."
+    },
+    {
+      "id": "broken-side-effect",
+      "describe": "Importing the starter script prints and reads a file",
+      "run": "python3 -c 'import sys; sys.path.append(\"labs/m11\"); import broken_inventory'",
+      "assert": { "contains": "Loading inventory from disk" },
+      "hint": "The starter script should do its work at the top level, so an import runs it."
+    },
+    {
+      "id": "pyproject-written",
+      "describe": "pyproject.toml declares the opsgate package",
+      "run": "cat labs/m11/pyproject.toml",
+      "assert": { "contains": "name = \"opsgate\"" },
+      "hint": "Create labs/m11/pyproject.toml with the content from Part B."
+    },
+    {
+      "id": "editable-install",
+      "describe": "opsgate is installed in editable mode in labs/m11/.venv",
+      "run": "labs/m11/.venv/bin/pip show opsgate",
+      "assert": { "contains": "Editable project location" },
+      "hint": "Create the venv at labs/m11/.venv and run pip install -e labs/m11 with it active."
+    },
+    {
+      "id": "clean-import",
+      "describe": "Importing opsgate.inventory prints nothing",
+      "run": "test -z \"$(labs/m11/.venv/bin/python3 -c 'import opsgate.inventory' 2>&1)\" && echo SILENT",
+      "assert": { "contains": "SILENT" },
+      "hint": "Move the open() and print() out of the top level of inventory.py."
+    },
+    {
+      "id": "import-from-other-folder",
+      "describe": "The import works from a different working directory",
+      "run": "cd labs/m11 && .venv/bin/python3 -c 'import opsgate.inventory; print(\"Import OK\")'",
+      "assert": { "contains": "Import OK" },
+      "hint": "The file must be read inside a function, not while the module loads."
+    },
+    {
+      "id": "hostrecord-frozen",
+      "describe": "HostRecord is a frozen dataclass",
+      "run": "labs/m11/.venv/bin/python3 -c 'from opsgate.inventory import HostRecord; print(HostRecord.__dataclass_params__.frozen)'",
+      "assert": { "contains": "True" },
+      "hint": "Decorate HostRecord with @dataclass(frozen=True)."
+    },
+    {
+      "id": "main-guard-runs",
+      "describe": "Running inventory.py as a script loads the inventory",
+      "run": "labs/m11/.venv/bin/python3 labs/m11/src/opsgate/inventory.py",
+      "assert": { "contains": "First host is: gpu-host-01 in R01" },
+      "hint": "Put the printing code in main() and call it under if __name__ == \"__main__\"."
+    },
+    {
+      "id": "frozen-rejects-change",
+      "describe": "Changing a field on a HostRecord raises FrozenInstanceError",
+      "run": "labs/m11/.venv/bin/python3 labs/m11/try_frozen.py",
+      "assert": { "contains": "FrozenInstanceError" },
+      "hint": "Create labs/m11/try_frozen.py from Part D and check HostRecord is frozen."
+    }
+  ]
+}

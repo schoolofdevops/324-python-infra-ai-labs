@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "id": "m9-opt-shipped-values-coerced",
+      "describe": "The shipped policy loads NO as False, on as True and 3.10 as a float",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/yaml_traps.py",
+      "assert": {
+        "contains": "country        : False (bool)\n  notify         : True (bool)\n  policy_version : 3.1 (float)"
+      },
+      "hint": "Create labs/m9/work/yaml_traps.py and copy fixtures/broken-policy.yaml to work/broken-policy.yaml."
+    },
+    {
+      "id": "m9-opt-quoted-values-stay-text",
+      "describe": "The fixed copy keeps all three values as text",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/yaml_traps.py",
+      "assert": {
+        "contains": "country        : 'NO' (str)\n  notify         : 'on' (str)\n  policy_version : '3.10' (str)"
+      },
+      "hint": "Put double quotes around NO, on and 3.10 in labs/m9/work/fixed-policy.yaml."
+    },
+    {
+      "id": "m9-opt-fixture-unchanged",
+      "describe": "The shipped broken fixture was not edited",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'diff labs/m9/fixtures/broken-policy.yaml labs/m9/work/broken-policy.yaml && echo same'",
+      "assert": {
+        "contains": "same"
+      },
+      "hint": "Fix fixed-policy.yaml only. Leave broken-policy.yaml as the unquoted copy."
+    }
+  ]
+}

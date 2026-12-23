@@ -1,0 +1,4 @@
+# Raw `df -B1 /var/lib/containers` snapshot
+# Host        Rack  Serial   1B-blocks     Used          Available     Use%  Mounted on
+gpu-host-01   R01   SN-9001  549755813888  504121786368  45634027520   92%   /var/lib/containers
+app-node-01   R02   SN-9002  274877906944  233646220902  41231686042   85%   /var/lib/containers

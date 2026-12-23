@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "id": "handover-notes-present",
+      "describe": "Hardware handover notes contain R01/R02 hosts and expected GPU serials",
+      "run": "cat labs/m5/handover_notes.txt",
+      "assert": { "matches": "R01\\s+U10\\s+gpu-host-01\\s+SN-9001" },
+      "hint": "Check labs/m5/handover_notes.txt for the R01 and R02 handover sheet."
+    },
+    {
+      "id": "broken-keyerror-exits-nonzero",
+      "describe": "broken_keyerror.py exits with code 1 on missing power_redundant key",
+      "run": "python3 labs/m5/broken_keyerror.py",
+      "assert": { "exit": 1 },
+      "hint": "Keep labs/m5/broken_keyerror.py intact so it reproduces the missing-key crash."
+    },
+    {
+      "id": "broken-keyerror-reports-missing-key",
+      "describe": "broken_keyerror.py raises KeyError: 'power_redundant' on gpu-host-03",
+      "run": "python3 labs/m5/broken_keyerror.py",
+      "assert": { "contains": "KeyError: 'power_redundant'" },
+      "hint": "Verify labs/m5/broken_keyerror.py reads r02_last_host['power_redundant'] directly."
+    },
+    {
+      "id": "naive-reconcile-hides-duplicate",
+      "describe": "naive_reconcile.py reproduces early set() hiding the duplicate GPU-7003 entry",
+      "run": "python3 labs/m5/naive_reconcile.py",
+      "assert": { "contains": "Duplicate serials detected: False (not checked before set conversion)" },
+      "hint": "Keep labs/m5/naive_reconcile.py intact so learners can compare naive set() vs pre-set length check."
+    },
+    {
+      "id": "fleet-reconcile-exits-zero",
+      "describe": "fleet_reconcile.py executes cleanly with exit code 0",
+      "run": "python3 labs/m5/fleet_reconcile.py",
+      "assert": { "exit": 0 },
+      "hint": "Replace direct missing-key subscript with .get() in labs/m5/fleet_reconcile.py."
+    },
+    {
+      "id": "fleet-reconcile-catches-duplicate-before-set",
+      "describe": "fleet_reconcile.py catches duplicate GPU-7003 before set reconciliation",
+      "run": "python3 labs/m5/fleet_reconcile.py",
+      "assert": { "contains": "Duplicate check: has_duplicate_gpus=True (raw=6, unique=5, duplicates=1, dup_on_gpu_host_02=True)" },
+      "hint": "Compare len(discovered_gpu_serials) against len(set(discovered_gpu_serials)) before computing set differences."
+    },
+    {
+      "id": "fleet-reconcile-set-differences",
+      "describe": "fleet_reconcile.py reports missing ['GPU-7004', 'GPU-7006'] and unexpected ['GPU-7009']",
+      "run": "python3 labs/m5/fleet_reconcile.py",
+      "assert": { "matches": "Missing serials: \\['GPU-7004', 'GPU-7006'\\][\\s\\S]*Unexpected serials: \\['GPU-7009'\\]" },
+      "hint": "Use sorted(expected_set - discovered_set) and sorted(discovered_set - expected_set)."
+    },
+    {
+      "id": "fleet-reconcile-safe-get-unknown",
+      "describe": "fleet_reconcile.py classifies missing power_redundant on gpu-host-03 as UNKNOWN via .get()",
+      "run": "python3 labs/m5/fleet_reconcile.py",
+      "assert": { "contains": "Safe BMC check: gpu-host-03 power_redundant=None -> power_status=UNKNOWN" },
+      "hint": "Use r02_last_host.get('power_redundant') so an omitted key yields None -> UNKNOWN."
+    },
+    {
+      "id": "fleet-reconcile-schema-and-types",
+      "describe": "fleet_reconcile.py exposes canonical rack/host structures, tuple keys, unmutated host lists, and CRITICAL status",
+      "run": "python3 -c 'import runpy; ns = runpy.run_path(\"labs/m5/fleet_reconcile.py\"); r = ns[\"racks\"]; assert type(r) is dict and set(r.keys()) == {\"R01\", \"R02\"}; h1 = r[\"R01\"][0]; assert h1[\"hostname\"] == \"gpu-host-01\" and h1[\"rack\"] == \"R01\" and h1[\"serial\"] == \"SN-9001\" and h1[\"free_disk_gib\"] == 42.5 and h1[\"total_disk_gib\"] == 512.0 and h1[\"power_redundant\"] is True and h1[\"telemetry_age_seconds\"] == 45 and h1[\"free_gpus\"] == 2 and type(h1[\"u_position\"]) is tuple; assert ns[\"slot_index\"][(\"R01\", 10)] == \"gpu-host-01\"; assert r[\"R01\"][0][\"gpu_serials\"] == [\"GPU-7001\", \"GPU-7002\"] and r[\"R01\"][1][\"gpu_serials\"] == [\"GPU-7003\", \"GPU-7003\"]; assert ns[\"has_duplicate_gpus\"] is True and ns[\"duplicate_gpu_count\"] == 1 and ns[\"missing_gpu_serials\"] == [\"GPU-7004\", \"GPU-7006\"] and ns[\"unexpected_gpu_serials\"] == [\"GPU-7009\"] and ns[\"r02_last_power_status\"] == \"UNKNOWN\" and ns[\"reconcile_status\"] == \"CRITICAL\"; print(\"M5_SCHEMA_OK\")'",
+      "assert": { "contains": "M5_SCHEMA_OK" },
+      "hint": "Verify canonical host dictionary keys, tuple coordinates in slot_index, and non-mutating list concatenation in labs/m5/fleet_reconcile.py."
+    }
+  ]
+}

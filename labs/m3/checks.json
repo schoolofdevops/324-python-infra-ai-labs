@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "id": "df-sample-present",
+      "describe": "Raw df -B1 sample contains canonical gpu-host-01 and app-node-01 byte counts",
+      "run": "cat labs/m3/df_sample.txt",
+      "assert": {
+        "matches": "gpu-host-01\\s+R01\\s+SN-9001\\s+549755813888"
+      },
+      "hint": "Check labs/m3/df_sample.txt for the raw df -B1 snapshot."
+    },
+    {
+      "id": "broken-calc-exits-nonzero",
+      "describe": "broken_calc.py exits with code 1 on raw str / int division",
+      "run": "python3 labs/m3/broken_calc.py",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Keep labs/m3/broken_calc.py intact so it reproduces the TypeError."
+    },
+    {
+      "id": "broken-calc-typeerror-message",
+      "describe": "broken_calc.py reports TypeError for str / int",
+      "run": "python3 labs/m3/broken_calc.py",
+      "assert": {
+        "contains": "TypeError: unsupported operand type(s) for /: 'str' and 'int'"
+      },
+      "hint": "Verify labs/m3/broken_calc.py divides raw_avail_bytes (str) by BYTES_PER_GIB (int)."
+    },
+    {
+      "id": "alert-bug-reproduces-false-page",
+      "describe": "alert_bug.py reproduces lexicographical '85' > '100' -> True bug",
+      "run": "python3 labs/m3/alert_bug.py",
+      "assert": {
+        "contains": "str check (\"85\" > \"100\"): True"
+      },
+      "hint": "Check labs/m3/alert_bug.py string comparison output."
+    },
+    {
+      "id": "alert-bug-misses-full-disk",
+      "describe": "alert_bug.py shows the opposite trap: '100' > '95' is False as text, so a full disk is missed",
+      "run": "python3 labs/m3/alert_bug.py",
+      "assert": {
+        "contains": "str check (\"100\" > \"95\"): False"
+      },
+      "hint": "Keep both string comparisons in labs/m3/alert_bug.py."
+    },
+    {
+      "id": "disk-calc-runs-clean",
+      "describe": "disk_calc.py executes cleanly with exit code 0",
+      "run": "python3 labs/m3/disk_calc.py",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Ensure all raw strings in labs/m3/disk_calc.py are converted with int() or float() before math."
+    },
+    {
+      "id": "disk-calc-gpu-host-summary",
+      "describe": "disk_calc.py formats gpu-host-01 free GiB (42.50 GiB) and free % (8.3%)",
+      "run": "python3 labs/m3/disk_calc.py",
+      "assert": {
+        "contains": "Capacity: 42.50 GiB free of 512.00 GiB (8.3% free, 91.7% used)"
+      },
+      "hint": "Use BYTES_PER_GIB = 1024 ** 3 and f-string specifiers :.2f and :.1f in labs/m3/disk_calc.py."
+    },
+    {
+      "id": "disk-calc-app-node-fixed-alert",
+      "describe": "disk_calc.py fixes the '85' vs '100' alert check with explicit int() conversion",
+      "run": "python3 labs/m3/disk_calc.py",
+      "assert": {
+        "contains": "Threshold check: used=85% > ceiling=100% -> app_crit_alert=False"
+      },
+      "hint": "Convert both percentage strings with int() before comparing in labs/m3/disk_calc.py."
+    },
+    {
+      "id": "disk-calc-canonical-types-and-values",
+      "describe": "disk_calc.py exposes canonical field names with exact scalar types",
+      "run": "python3 -c 'import runpy; ns = runpy.run_path(\"labs/m3/disk_calc.py\"); assert ns[\"BYTES_PER_GIB\"] == 1073741824 and ns[\"hostname\"] == \"gpu-host-01\" and ns[\"rack\"] == \"R01\" and ns[\"serial\"] == \"SN-9001\" and type(ns[\"free_disk_gib\"]) is float and ns[\"free_disk_gib\"] == 42.5 and type(ns[\"total_disk_gib\"]) is float and ns[\"total_disk_gib\"] == 512.0 and ns[\"power_redundant\"] is True and type(ns[\"telemetry_age_seconds\"]) is int and ns[\"telemetry_age_seconds\"] == 45 and type(ns[\"free_gpus\"]) is int and ns[\"free_gpus\"] == 2 and ns[\"last_scrub_error\"] is None and ns[\"app_crit_alert\"] is False; print(\"SCHEMA_OK\")'",
+      "assert": {
+        "contains": "SCHEMA_OK"
+      },
+      "hint": "Verify canonical variable names and types in labs/m3/disk_calc.py."
+    }
+  ]
+}

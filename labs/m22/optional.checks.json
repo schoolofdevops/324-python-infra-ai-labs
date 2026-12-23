@@ -1,0 +1,41 @@
+{
+  "module": "m22",
+  "checks": [
+    {
+      "id": "m22-sse-complete-capture",
+      "describe": "A complete capture reports time-to-first-chunk and exits 0",
+      "run": "labs/m22/.venv/bin/python labs/m22/parse_sse.py labs/m22/fixtures/stream_capture.txt; echo \"exit=$?\"",
+      "assert": {
+        "matches": "first_chunk=0\\.412s first_content=0\\.455s(.|\\n)*complete=True(.|\\n)*exit=0"
+      },
+      "hint": "Read the 't=' offset before each data: line; first_chunk is the first data event, first_content the first non-empty delta."
+    },
+    {
+      "id": "m22-sse-truncated-capture",
+      "describe": "A truncated capture skips the damaged event and exits 1",
+      "run": "labs/m22/.venv/bin/python labs/m22/parse_sse.py labs/m22/fixtures/stream_truncated.txt; echo \"exit=$?\"",
+      "assert": {
+        "matches": "skipped=1(.|\\n)*complete=False(.|\\n)*exit=1"
+      },
+      "hint": "Count undecodable data lines as skipped and only set complete when [DONE] arrives."
+    },
+    {
+      "id": "m22-sse-missing-file",
+      "describe": "A missing capture exits 2",
+      "run": "labs/m22/.venv/bin/python labs/m22/parse_sse.py labs/m22/fixtures/missing.txt 2>&1; echo \"exit=$?\"",
+      "assert": {
+        "contains": "exit=2"
+      },
+      "hint": "Catch OSError and return 2."
+    },
+    {
+      "id": "m22-sse-no-text-printed",
+      "describe": "The parser prints counts only, never the completion text",
+      "run": "labs/m22/.venv/bin/python labs/m22/parse_sse.py labs/m22/fixtures/stream_capture.txt",
+      "assert": {
+        "absent": "Hello"
+      },
+      "hint": "Print completion_chars, not the text."
+    }
+  ]
+}

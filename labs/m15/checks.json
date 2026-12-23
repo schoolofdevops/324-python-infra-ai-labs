@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "id": "m15-tool-compiles",
+      "describe": "The working copy of the tool exists and is valid Python",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python -c 'import ast, pathlib; ast.parse(pathlib.Path(\"labs/m15/work/image_tool.py\").read_text()); print(\"syntax_ok\")'",
+      "assert": {
+        "contains": "syntax_ok"
+      },
+      "hint": "Copy labs/m15/starter to labs/m15/work and follow Part A to C. Run python3 labs/m15/work/image_tool.py ls and fix the SyntaxError it names."
+    },
+    {
+      "id": "m15-container-removed-in-finally",
+      "describe": "run-check removes its container in a finally block",
+      "run": "grep -A2 'finally:' labs/m15/work/image_tool.py",
+      "assert": {
+        "contains": "container.remove(force=True)"
+      },
+      "hint": "In cmd_run_check, put container.remove(force=True) inside a finally: block so it runs on success, on a timeout and on an error."
+    },
+    {
+      "id": "m15-tag-is-version-and-sha",
+      "describe": "build tags the image 1.0.0-<short sha of the service commit>",
+      "run": "sh -c 'sha=$(git -C labs/m15/work/service rev-parse --short HEAD); env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py build | grep -c \"^built opsgate-m15-web:1.0.0-$sha \"'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Commit the service folder, then build. The tag must be opsgate-m15-web:1.0.0- followed by the output of git -C labs/m15/work/service rev-parse --short HEAD."
+    },
+    {
+      "id": "m15-same-commit-same-image",
+      "describe": "Building the same commit twice gives the same tag and the same image",
+      "run": "sh -c 'a=$(env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py build | tail -n 1); b=$(env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py build | tail -n 1); [ -n \"$a\" ] && [ \"$a\" = \"$b\" ] && echo same_image'",
+      "assert": {
+        "contains": "same_image"
+      },
+      "hint": "The tag must come only from the version and the commit SHA, never from the time or a counter."
+    },
+    {
+      "id": "m15-sha-fallback",
+      "describe": "--sha names a build without reading Git",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py build --sha 0000000 | tail -n 1",
+      "assert": {
+        "contains": "built opsgate-m15-web:1.0.0-0000000"
+      },
+      "hint": "In cmd_build use args.sha when it is given, and call short_sha only when it is not."
+    },
+    {
+      "id": "m15-run-check-exits-0",
+      "describe": "run-check on a healthy image exits 0",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py run-check",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Run python3 labs/m15/work/image_tool.py run-check and read the last answer it prints. Only HTTP 200 with status ok is healthy."
+    },
+    {
+      "id": "m15-binds-loopback",
+      "describe": "The container is published on 127.0.0.1:8715 only",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py run-check",
+      "assert": {
+        "contains": "bound to 127.0.0.1:8715"
+      },
+      "hint": "Pass ports={'8000/tcp': ('127.0.0.1', 8715)} to containers.create so Docker binds the loopback address only."
+    },
+    {
+      "id": "m15-timeout-exit-1-no-container",
+      "describe": "A health probe that times out exits 1 and leaves no container",
+      "run": "sh -c 'env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py run-check --start-delay 6 --deadline 3 > /dev/null 2>&1; echo \"exit=$?\"; echo \"left=$(docker ps -aq --filter label=opsgate.lab=m15 | wc -l | tr -d \" \")\"'",
+      "assert": {
+        "matches": "exit=1\\nleft=0"
+      },
+      "hint": "Return 1 when the probe fails, and remove the container in finally so a timeout leaves nothing behind. Check with docker ps -a --filter label=opsgate.lab=m15."
+    },
+    {
+      "id": "m15-unreachable-daemon-exit-2",
+      "describe": "An unreachable daemon exits 2",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 DOCKER_HOST=unix:///tmp/opsgate-m15-no-daemon.sock labs/m15/.venv/bin/python labs/m15/work/image_tool.py ls",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Catch docker.errors.DockerException around docker.from_env() and the command, print one line to stderr, and return 2."
+    },
+    {
+      "id": "m15-no-commit-exit-2",
+      "describe": "A build context with no Git commit exits 2 with a message",
+      "run": "sh -c 'd=$(mktemp -d); git -C \"$d\" init -q; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py build --context \"$d\"; rc=$?; rm -rf \"${d:?}\"; exit $rc'",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "short_sha must raise ConfigError when git returns a non-zero code, and main must turn ConfigError into exit 2."
+    },
+    {
+      "id": "m15-teardown-leaves-nothing",
+      "describe": "Removing objects by label leaves no lab image or container",
+      "run": "sh -c 'docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool.py ls'",
+      "assert": {
+        "matches": "images \\(opsgate-m15-web\\): 0\\ncontainers \\(label opsgate.lab=m15\\): 0"
+      },
+      "hint": "Remove lab containers with docker ps -aq --filter label=opsgate.lab=m15, then lab images with docker images --filter label=opsgate.lab=m15, as in the Teardown section."
+    }
+  ]
+}

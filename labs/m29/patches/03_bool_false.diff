@@ -1,0 +1,10 @@
+--- a/config.py
++++ b/config.py
+@@ -2,5 +2,5 @@
+ 
+ 
+ def is_enabled(config: dict) -> bool:
+-    """Config values arrive as strings. Only the text 'true' means enabled."""
+-    return str(config.get("enabled", "false")).strip().lower() == "true"
++    """Config values arrive as strings."""
++    return bool(config.get("enabled", "false"))

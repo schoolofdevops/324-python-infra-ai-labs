@@ -1,0 +1,175 @@
+{
+  "checks": [
+    {
+      "id": "m17-working-copy-compiles",
+      "describe": "The working copy of the tool exists and is valid Python",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python -c 'import ast, pathlib; ast.parse(pathlib.Path(\"labs/m17/work/rollout_watch.py\").read_text()); print(\"syntax_ok\")'",
+      "assert": {
+        "contains": "syntax_ok"
+      },
+      "hint": "Copy labs/m17/starter/rollout_watch.py to labs/m17/work/rollout_watch.py and fix any SyntaxError the traceback names."
+    },
+    {
+      "id": "m17-explicit-kubeconfig",
+      "describe": "The tool always loads a named kubeconfig file and a named context",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/static_cases.py",
+      "assert": {
+        "contains": "explicit_kubeconfig=True"
+      },
+      "hint": "Call config.load_kube_config(config_file=args.kubeconfig, context=args.context). A bare load_kube_config() would read your own default kubeconfig."
+    },
+    {
+      "id": "m17-monotonic-deadline",
+      "describe": "The deadline uses time.monotonic and never time.time",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/static_cases.py",
+      "assert": {
+        "contains": "monotonic=True wall_clock=False"
+      },
+      "hint": "Measure the wait with time.monotonic(); the wall clock can jump while you wait."
+    },
+    {
+      "id": "m17-server-dry-run",
+      "describe": "The restart sends the patch with dry_run=\"All\" first",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/static_cases.py",
+      "assert": {
+        "contains": "dry_run_all=True"
+      },
+      "hint": "In restart(), call patch_namespaced_deployment(..., dry_run=\"All\") before the real patch."
+    },
+    {
+      "id": "m17-wrong-context-refused",
+      "describe": "A context other than the lab cluster is refused before any file is read",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --context docker-desktop --list",
+      "assert": {
+        "contains": "refused: context 'docker-desktop' is not the lab cluster"
+      },
+      "hint": "In connect(), compare args.context with LAB_CONTEXT first and raise ToolError with the word refused."
+    },
+    {
+      "id": "m17-decide-complete",
+      "describe": "decide() reports COMPLETE only when generation is observed and every count equals spec.replicas",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/decide_cases.py",
+      "assert": {
+        "contains": "complete=COMPLETE"
+      },
+      "hint": "COMPLETE needs observed_generation >= generation and updated, available and total all equal to spec.replicas."
+    },
+    {
+      "id": "m17-decide-generation-lag",
+      "describe": "Equal counts with an old observedGeneration are PROGRESSING",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/decide_cases.py",
+      "assert": {
+        "contains": "lag=PROGRESSING"
+      },
+      "hint": "Test status.observed_generation against metadata.generation before you trust the counts."
+    },
+    {
+      "id": "m17-decide-old-pods-left",
+      "describe": "An old Pod left over (total above desired) is PROGRESSING, not COMPLETE",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/decide_cases.py",
+      "assert": {
+        "contains": "oldleft=PROGRESSING"
+      },
+      "hint": "Include status.replicas in the comparison so a leftover old Pod keeps the rollout from COMPLETE."
+    },
+    {
+      "id": "m17-decide-none-counts",
+      "describe": "A count that is None is read as zero without crashing",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/decide_cases.py",
+      "assert": {
+        "contains": "none=PROGRESSING"
+      },
+      "hint": "Read each count with \"or 0\": the client returns None for a count of zero."
+    },
+    {
+      "id": "m17-decide-deadline",
+      "describe": "A rollout that is not complete after the deadline is STALLED, and a missing status is UNKNOWN",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/decide_cases.py",
+      "assert": {
+        "contains": "late=STALLED cond=STALLED nostatus=UNKNOWN"
+      },
+      "hint": "Return STALLED when timed_out is true or the Progressing condition says ProgressDeadlineExceeded, and UNKNOWN when status is missing."
+    },
+    {
+      "id": "m17-complete-capture",
+      "describe": "The saved healthy rollout reads back as COMPLETE",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/complete.json",
+      "assert": {
+        "contains": "state      : COMPLETE"
+      },
+      "hint": "Run the tool against the healthy Deployment with --save-capture labs/m17/work/out/complete.json (Part C)."
+    },
+    {
+      "id": "m17-complete-exit-0",
+      "describe": "The healthy capture exits 0",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/complete.json",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "A COMPLETE rollout must return exit code 0 from run_capture."
+    },
+    {
+      "id": "m17-stalled-capture",
+      "describe": "The saved broken rollout reads back as STALLED with one new Pod and two old ones",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/stalled.json",
+      "assert": {
+        "contains": "state      : STALLED"
+      },
+      "hint": "Run the tool with --deadline 25 --save-capture labs/m17/work/out/stalled.json while the missing image tag is set (Part D)."
+    },
+    {
+      "id": "m17-stalled-counts",
+      "describe": "The stalled capture shows the stuck-rollout pattern: updated 1, available 2, total 3",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/stalled.json",
+      "assert": {
+        "contains": "desired 2, updated 1, available 2, total 3"
+      },
+      "hint": "Save the capture while the bad tag is set and before you fix it."
+    },
+    {
+      "id": "m17-stalled-reason",
+      "describe": "The stalled capture names an image pull waiting reason",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/stalled.json",
+      "assert": {
+        "matches": "waiting (ImagePullBackOff|ErrImagePull)"
+      },
+      "hint": "evidence() should list each container waiting reason (ErrImagePull or ImagePullBackOff) from pod.status.container_statuses[].state.waiting."
+    },
+    {
+      "id": "m17-stalled-exit-1",
+      "describe": "The stalled capture exits 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/stalled.json",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "A STALLED rollout must return exit code 1 from run_capture."
+    },
+    {
+      "id": "m17-restart-outside-lab",
+      "describe": "A restart outside the lab namespace is refused and never patches",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/restart_cases.py",
+      "assert": {
+        "contains": "outside rc=1 calls=none refuse=True"
+      },
+      "hint": "In restart(), return refuse(...) for any namespace other than LAB_NAMESPACE before any API call."
+    },
+    {
+      "id": "m17-restart-stuck-rollout",
+      "describe": "A restart of a rollout that is not COMPLETE is refused, even with --apply",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/restart_cases.py",
+      "assert": {
+        "contains": "stuck rc=1 calls=none refuse=True"
+      },
+      "hint": "Call decide(dep, timed_out=False) and refuse unless it returns COMPLETE."
+    },
+    {
+      "id": "m17-restart-dry-run-first",
+      "describe": "Without --apply only the server-side dry run is sent; with --apply the real patch follows it",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/restart_cases.py",
+      "assert": {
+        "contains": "dryrun rc=0 calls=dry\napply rc=0 calls=dry,real"
+      },
+      "hint": "Patch with dry_run=\"All\" first, stop there unless args.apply is set, then patch again without dry_run."
+    }
+  ]
+}

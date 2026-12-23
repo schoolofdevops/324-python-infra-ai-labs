@@ -1,0 +1,74 @@
+{
+  "checks": [
+    {
+      "id": "python-version",
+      "describe": "Python 3.10 or newer is on the PATH",
+      "run": "python3 -c \"import sys; assert sys.version_info >= (3, 10), sys.version\"",
+      "assert": { "exit": 0 },
+      "hint": "Install Python 3.10 or newer and make python3 point to it (see the setup page)."
+    },
+    {
+      "id": "blank-starters",
+      "describe": "Both blank starter modules exist where the page names them",
+      "run": "test -f labs/m26/gpu_gate/device_gate.py && test -f labs/m26/disk_retake/disk_gate.py && echo starters-present",
+      "assert": { "contains": "starters-present" },
+      "hint": "Re-clone the labs repository; labs/m26/gpu_gate/device_gate.py and labs/m26/disk_retake/disk_gate.py ship as blank files."
+    },
+    {
+      "id": "sample-gpu-telemetry",
+      "describe": "The sample GPU telemetry parses and holds 4 devices with boundary values",
+      "run": "python3 -c \"import json; d=json.load(open('labs/m26/gpu_gate/sample_telemetry.json'))['devices']; print(len(d), sorted(x['memory_free_mib'] for x in d))\"",
+      "assert": { "contains": "4 [8192, 16383, 16384, 20480]" },
+      "hint": "labs/m26/gpu_gate/sample_telemetry.json is supplied input; restore it from the repository if you edited it."
+    },
+    {
+      "id": "sample-gpu-unknown",
+      "describe": "The second GPU sample holds 4 devices, three of them with bad evidence",
+      "run": "python3 -c \"import json; d=json.load(open('labs/m26/gpu_gate/sample_telemetry_unknown.json'))['devices']; print(len(d), [x['id'] for x in d if 'memory_free_mib' not in x])\"",
+      "assert": { "contains": "4 ['GPU-0103']" },
+      "hint": "Restore labs/m26/gpu_gate/sample_telemetry_unknown.json from the repository."
+    },
+    {
+      "id": "sample-disk",
+      "describe": "The retake sample parses and holds 4 devices with the 50 GiB boundary value",
+      "run": "python3 -c \"import json; d=json.load(open('labs/m26/disk_retake/sample_disk.json'))['devices']; print(len(d), sorted(x['free_disk_gib'] for x in d))\"",
+      "assert": { "contains": "4 [12.25, 49.9, 50.0, 120.5]" },
+      "hint": "Restore labs/m26/disk_retake/sample_disk.json from the repository."
+    },
+    {
+      "id": "traceback-supplied",
+      "describe": "The traceback to explain is supplied and ends in the KeyError",
+      "run": "tail -n 4 labs/m26/gpu_gate/traceback.txt",
+      "assert": { "contains": "KeyError" },
+      "hint": "Restore labs/m26/gpu_gate/traceback.txt from the repository."
+    },
+    {
+      "id": "self-check-usage",
+      "describe": "The self-check script runs and offers both gates",
+      "run": "python3 labs/m26/self_check.py --help",
+      "assert": { "contains": "--gate {disk,gpu}" },
+      "hint": "Run it with python3 from the repository root; the script is labs/m26/self_check.py."
+    },
+    {
+      "id": "self-check-needs-solution",
+      "describe": "The self-check refuses a folder that holds no solution module",
+      "run": "python3 labs/m26/self_check.py --gate gpu --dir labs/m26; echo exit=$?",
+      "assert": { "matches": "^exit=1$" },
+      "hint": "The self-check must exit 1 when the module file is missing."
+    },
+    {
+      "id": "no-reference-shipped",
+      "describe": "No reference solution folder ships with the gate",
+      "run": "test ! -e labs/m26/solution && echo no-solution-shipped",
+      "assert": { "contains": "no-solution-shipped" },
+      "hint": "The gate has no shipped solution on purpose; remove labs/m26/solution."
+    },
+    {
+      "id": "learner-files-ignored",
+      "describe": "The files the learner creates are listed in the lab .gitignore",
+      "run": "grep -c -E \"test_device_gate.py|explanation.md|test_disk_gate.py\" labs/m26/.gitignore",
+      "assert": { "matches": "^4$" },
+      "hint": "labs/m26/.gitignore lists test_device_gate.py, test_disk_gate.py and two explanation.md files."
+    }
+  ]
+}

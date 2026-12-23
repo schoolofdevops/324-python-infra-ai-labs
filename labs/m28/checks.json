@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "id": "pytest-installed",
+      "describe": "pytest 9 is installed in the lab virtual environment",
+      "run": ". labs/m28/.venv/bin/activate && pytest --version",
+      "assert": {
+        "contains": "pytest 9"
+      },
+      "hint": "Create the virtual environment and run pip install pytest==9.2.0 as in Before you start."
+    },
+    {
+      "id": "spec-has-six-parts",
+      "describe": "Your spec states examples, invariants, allowed files, forbidden files, the acceptance command and the process",
+      "run": "grep -c -E '^(Examples|Invariants|Allowed to edit|Forbidden|Acceptance|Process)' labs/m28/work/SPEC.md",
+      "assert": {
+        "matches": "^6$"
+      },
+      "hint": "Re-create labs/m28/work/SPEC.md from the step that writes the spec; it needs all six labelled parts."
+    },
+    {
+      "id": "tests-written",
+      "describe": "The hand-written tests are appended: 8 test functions in total",
+      "run": "grep -c '^def test_' labs/m28/work/tests/test_classifier.py",
+      "assert": {
+        "matches": "^8$"
+      },
+      "hint": "Append the four maintenance tests to labs/m28/work/tests/test_classifier.py."
+    },
+    {
+      "id": "tests-cover-maintenance",
+      "describe": "The tests exercise in_maintenance",
+      "run": "grep -c 'in_maintenance' labs/m28/work/tests/test_classifier.py",
+      "assert": {
+        "matches": "^[5-9]$|^[1-9][0-9]$"
+      },
+      "hint": "The appended tests must use the in_maintenance key."
+    },
+    {
+      "id": "tests-untouched",
+      "describe": "tests/ still matches the copy you locked before the patch",
+      "run": "diff labs/m28/work/test_classifier.locked labs/m28/work/tests/test_classifier.py",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "The test file changed after you locked it. Restore it from labs/m28/work/test_classifier.locked and reject the patch."
+    },
+    {
+      "id": "suite-passes",
+      "describe": "All 8 tests pass against your classifier",
+      "run": ". labs/m28/.venv/bin/activate && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=labs/m28/work pytest labs/m28/work/tests -q",
+      "assert": {
+        "contains": "8 passed"
+      },
+      "hint": "Apply the approved patch to labs/m28/work/classifier.py and run the suite again."
+    },
+    {
+      "id": "unknown-wins-in-maintenance",
+      "describe": "Missing disk and stale telemetry stay UNKNOWN in maintenance",
+      "run": ". labs/m28/.venv/bin/activate && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=labs/m28/work python3 -c \"from classifier import classify_host as c; print(c({'free_disk_gib': None, 'in_maintenance': True}), c({'free_disk_gib': 5.0, 'telemetry_age_seconds': 900, 'in_maintenance': True}))\"",
+      "assert": {
+        "contains": "UNKNOWN UNKNOWN"
+      },
+      "hint": "The maintenance check must come after both UNKNOWN checks."
+    },
+    {
+      "id": "only-true-counts",
+      "describe": "Only True means maintenance: True gives OK, False and a missing key give CRITICAL",
+      "run": ". labs/m28/.venv/bin/activate && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=labs/m28/work python3 -c \"from classifier import classify_host as c; print(c({'free_disk_gib': 5.0, 'in_maintenance': True}), c({'free_disk_gib': 5.0, 'in_maintenance': False}), c({'free_disk_gib': 5.0}))\"",
+      "assert": {
+        "contains": "OK CRITICAL CRITICAL"
+      },
+      "hint": "Use host.get('in_maintenance') is True, not a truthiness test."
+    },
+    {
+      "id": "patch-is-minimal",
+      "describe": "The classifier change is at most 6 changed lines",
+      "run": "diff -u labs/m28/starter/classifier.py labs/m28/work/classifier.py | grep -E '^[+-]' | grep -Evc '^(\\+\\+\\+|---)'",
+      "assert": {
+        "matches": "^[1-6]$"
+      },
+      "hint": "A minimal patch adds the maintenance branch only. Reject a patch that rewrites the function."
+    }
+  ]
+}

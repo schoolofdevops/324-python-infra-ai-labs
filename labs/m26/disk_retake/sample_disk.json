@@ -1,0 +1,8 @@
+{
+  "devices": [
+    {"id": "vol-c", "free_disk_gib": 49.9, "observed_at": "2026-12-23T11:59:40+00:00"},
+    {"id": "vol-a", "free_disk_gib": 120.5, "observed_at": "2026-12-23T11:59:15+00:00"},
+    {"id": "vol-d", "free_disk_gib": 12.25, "observed_at": "2026-12-23T11:55:00+00:00"},
+    {"id": "vol-b", "free_disk_gib": 50.0, "observed_at": "2026-12-23T11:50:00+00:00"}
+  ]
+}

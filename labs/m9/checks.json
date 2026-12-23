@@ -1,0 +1,130 @@
+{
+  "checks": [
+    {
+      "id": "m9-working-copy-compiles",
+      "describe": "The working copy of the audit script exists and is valid Python",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python -c 'import ast, pathlib; ast.parse(pathlib.Path(\"labs/m9/work/audit_inventory.py\").read_text()); print(\"syntax_ok\")'",
+      "assert": {
+        "contains": "syntax_ok"
+      },
+      "hint": "Copy labs/m9/starter/audit_inventory.py to labs/m9/work/audit_inventory.py and fix the SyntaxError the traceback names."
+    },
+    {
+      "id": "m9-exit-1-with-findings",
+      "describe": "The audit exits 1 when it finds problems",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Return 1 from main() when the findings list is not empty."
+    },
+    {
+      "id": "m9-eight-findings",
+      "describe": "The finished audit reports eight findings",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "contains": "findings: 8"
+      },
+      "hint": "Add all four checks to main(): missing and unexpected, duplicates, compare_sources and check_policy."
+    },
+    {
+      "id": "m9-missing-host-row",
+      "describe": "The host in the register but not discovered is reported with its CSV row",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "contains": "assets.csv:5  gpu-host-03: SN-9004 is in the register but was not discovered"
+      },
+      "hint": "Label register rows with enumerate(..., start=2) so the row number matches the file."
+    },
+    {
+      "id": "m9-unexpected-host-position",
+      "describe": "The host that was discovered but not registered is reported with its JSON position",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "contains": "discovered.json[3]  ghost-host-01: SN-9999 was discovered but is not in the register"
+      },
+      "hint": "Set record[\"source\"] to f\"discovered.json[{index}]\" for every JSON record."
+    },
+    {
+      "id": "m9-duplicate-serial",
+      "describe": "The duplicate serial is reported on the later row and names the first row",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "contains": "duplicate serial SN-9002, first seen at assets.csv:3"
+      },
+      "hint": "Remember the source of the first row for each serial and report the later row."
+    },
+    {
+      "id": "m9-units-converted",
+      "describe": "MiB in the CSV are converted to GiB before comparing with discovery",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "contains": "disk is 256.0 GiB in the register but 512.0 GiB in discovery"
+      },
+      "hint": "Set row[\"disk_gib\"] = int(row[\"disk_mib\"]) / 1024 while loading the CSV."
+    },
+    {
+      "id": "m9-policy-power",
+      "describe": "The redundant power rule is enforced from the discovery data",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py",
+      "assert": {
+        "contains": "gpu-host-02: rack R01 requires redundant power, discovery says False"
+      },
+      "hint": "Use record[\"power_redundant\"] is not True so a missing value also fails."
+    },
+    {
+      "id": "m9-policy-slots-and-model",
+      "describe": "The rack host limit and the allowed model rule are enforced",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py | grep -c -e \"3 hosts registered, policy allows 2\" -e \"model A100-Node is not allowed in R01\"'",
+      "assert": {
+        "contains": "2"
+      },
+      "hint": "Count distinct serials per rack with first_by_serial() and compare to max_hosts; compare asset[\"model\"] to allowed_models."
+    },
+    {
+      "id": "m9-empty-policy-exit-2",
+      "describe": "An empty policy file stops the audit with exit code 2 and a clear message",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'd=$(mktemp -d); cp labs/m9/work/audit_inventory.py labs/m9/work/assets.csv labs/m9/work/discovered.json $d/; : > $d/rack-policy.yaml; labs/m9/.venv/bin/python $d/audit_inventory.py; echo \"exit=$?\"; rm -rf $d'",
+      "assert": {
+        "contains": "rack-policy.yaml is empty\nexit=2"
+      },
+      "hint": "In load_policy(), call fail(\"rack-policy.yaml is empty\") when yaml.safe_load returns None."
+    },
+    {
+      "id": "m9-report-sorted-keys",
+      "describe": "The JSON report holds eight findings and its keys are sorted",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m9/.venv/bin/python -c 'import json; r = json.load(open(\"labs/m9/work/out/audit.json\")); print(r[\"finding_count\"], list(r) == sorted(r), all(list(f) == sorted(f) for f in r[\"findings\"]))'",
+      "assert": {
+        "contains": "8 True True"
+      },
+      "hint": "Write the report with json.dump(report, handle, indent=2, sort_keys=True)."
+    },
+    {
+      "id": "m9-report-repeatable",
+      "describe": "Two runs in a row write the same report",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py >/dev/null; cp labs/m9/work/out/audit.json labs/m9/work/out/audit.check.json; labs/m9/.venv/bin/python labs/m9/work/audit_inventory.py >/dev/null; cmp labs/m9/work/out/audit.check.json labs/m9/work/out/audit.json && echo repeatable; rm -f labs/m9/work/out/audit.check.json'",
+      "assert": {
+        "contains": "repeatable"
+      },
+      "hint": "Sort the findings with a fixed key before printing and writing them."
+    },
+    {
+      "id": "m9-evidence-untouched",
+      "describe": "The data files in the working copy are still identical to the shipped fixtures",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'test -s labs/m9/work/assets.csv && ! (diff -r -x audit_inventory.py -x out -x \"*.good\" -x \"*.pyc\" -x __pycache__ -x yaml_traps.py -x broken-policy.yaml -x fixed-policy.yaml labs/m9/fixtures labs/m9/work 2>&1 | grep -v \"^Only in labs/m9/fixtures\" | grep -q .) && echo evidence_ok'",
+      "assert": {
+        "contains": "evidence_ok"
+      },
+      "hint": "Put the good rack-policy.yaml back with mv labs/m9/work/rack-policy.good labs/m9/work/rack-policy.yaml, and never edit assets.csv or discovered.json."
+    },
+    {
+      "id": "m9-policy-restored",
+      "describe": "The good policy was restored after the empty-file experiment",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 sh -c 'test -s labs/m9/work/rack-policy.yaml && test ! -e labs/m9/work/rack-policy.good && echo restored'",
+      "assert": {
+        "contains": "restored"
+      },
+      "hint": "Run mv labs/m9/work/rack-policy.good labs/m9/work/rack-policy.yaml."
+    }
+  ]
+}

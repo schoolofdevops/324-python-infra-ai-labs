@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "id": "crash-exit-code-one",
+      "describe": "crashing broken_runtime.py returns exit status 1",
+      "run": "labs/m2/.venv/bin/python3 labs/m2/broken_runtime.py >/dev/null 2>/dev/null",
+      "assert": {
+        "exit": 1
+      },
+      "weight": 2,
+      "hint": "Verify `labs/m2/broken_runtime.py` is unmodified and raises `ZeroDivisionError`."
+    },
+    {
+      "id": "crash-stdout-zero-bytes",
+      "describe": "/tmp/crash_stdout.log is 0 bytes after the crash",
+      "run": "test -f /tmp/crash_stdout.log && wc -c < /tmp/crash_stdout.log | tr -d ' '",
+      "assert": {
+        "matches": "^0$"
+      },
+      "weight": 2,
+      "hint": "Redirect stdout with `> /tmp/crash_stdout.log` in the Optional section."
+    },
+    {
+      "id": "crash-stderr-has-traceback",
+      "describe": "/tmp/crash_stderr.log holds the ZeroDivisionError traceback",
+      "run": "cat /tmp/crash_stderr.log",
+      "assert": {
+        "contains": "ZeroDivisionError: float division by zero"
+      },
+      "weight": 2,
+      "hint": "Redirect stderr with `2> /tmp/crash_stderr.log` in the Optional section."
+    }
+  ]
+}

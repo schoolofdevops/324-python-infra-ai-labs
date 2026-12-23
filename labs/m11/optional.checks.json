@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "uv-env-exists",
+      "describe": "The uv environment labs/m11/.uv-venv exists",
+      "run": "test -x labs/m11/.uv-venv/bin/python && echo FOUND",
+      "assert": { "contains": "FOUND" },
+      "hint": "Run uv venv labs/m11/.uv-venv. Install uv first if the command is missing."
+    },
+    {
+      "id": "uv-editable-install",
+      "describe": "opsgate is installed in the uv environment",
+      "run": "labs/m11/.uv-venv/bin/python -c 'import opsgate.inventory; print(\"uv env OK\")'",
+      "assert": { "contains": "uv env OK" },
+      "hint": "Activate the uv environment and run uv pip install -e labs/m11."
+    },
+    {
+      "id": "uv-lock-written",
+      "describe": "uv run wrote a lock file that names opsgate",
+      "run": "cat labs/m11/uv.lock",
+      "assert": { "contains": "name = \"opsgate\"" },
+      "hint": "Run uv run --active python -c 'import opsgate.inventory' from labs/m11."
+    }
+  ]
+}

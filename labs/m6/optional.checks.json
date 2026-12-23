@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "m6-opt-exit-zero",
+      "describe": "filter_comprehension.py runs cleanly with exit code 0",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/filter_comprehension.py",
+      "assert": { "exit": 0 },
+      "hint": "Ensure labs/m6/filter_comprehension.py exists and has valid Python syntax."
+    },
+    {
+      "id": "m6-opt-gpu-candidates",
+      "describe": "Single-clause list comprehension selects all 5 hosts with >= 2 free GPUs",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/filter_comprehension.py",
+      "assert": { "contains": "['gpu-host-01', 'gpu-host-02', 'gpu-host-04', 'gpu-host-07', 'gpu-host-08']" },
+      "hint": "Build gpu_ready_hosts with [host['hostname'] for host in FLEET_12 if host['free_gpus'] >= 2]."
+    },
+    {
+      "id": "m6-opt-rack-accumulator",
+      "describe": "Explicit multi-condition for loop preserves per-rack unhealthy counts",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/filter_comprehension.py",
+      "assert": { "contains": "{'R01': 3, 'R02': 2, 'R03': 2}" },
+      "hint": "Keep the multi-branch per-rack status counter as an explicit for loop."
+    },
+    {
+      "id": "m6-opt-ast-structure",
+      "describe": "Script pairs a list comprehension for the simple filter with an explicit for loop for the rack accumulator",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 -c 'import ast, pathlib; tree = ast.parse(pathlib.Path(\"labs/m6/filter_comprehension.py\").read_text()); has_comp = any(isinstance(n, ast.ListComp) for n in ast.walk(tree)); has_for = any(isinstance(n, ast.For) for n in ast.walk(tree)); print(f\"listcomp={has_comp} for_loop={has_for}\")'",
+      "assert": { "contains": "listcomp=True for_loop=True" },
+      "hint": "Refactor only gpu_ready_hosts into a list comprehension and keep rack_unhealthy as a plain for loop."
+    }
+  ]
+}

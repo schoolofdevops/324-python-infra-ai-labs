@@ -1,0 +1,5 @@
+2026-05-10T12:00:00Z INFO support-llm gateway started
+2026-05-10T12:04:59Z ERROR support-llm upstream timeout after 2000 ms
+2026-05-10T12:05:00Z ERROR support-llm upstream timeout after 2000 ms
+2026-05-10T17:40:00+05:30 ERROR support-llm model weights not loaded
+2026-05-10T12:11:30Z WARN support-llm retrying request id=8841

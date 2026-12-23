@@ -1,0 +1,9 @@
+# A stream that was cut off: one event is damaged and [DONE] never arrived.
+# t=0.388
+data: {"choices":[{"index":0,"delta":{"role":"assistant"}}]}
+
+# t=0.430
+data: {"choices":[{"index":0,"delta":{"content":"Hel"}}]}
+
+# t=0.471
+data: {"choices":[{"index":0,"delta":{"conte

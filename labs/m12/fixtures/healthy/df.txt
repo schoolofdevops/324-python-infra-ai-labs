@@ -1,0 +1,4 @@
+Filesystem     1024-blocks      Used Available Capacity Mounted on
+/dev/sda2        536870912 429496730  44040192      91% /
+/dev/sdb1       1073741824 107374182 966367642      10% /data
+tmpfs                16384         0     16384       0% /run/lock

@@ -1,0 +1,58 @@
+{
+  "checks": [
+    {
+      "id": "m16-opt-strict-undefined",
+      "describe": "render.py builds the Jinja2 environment with StrictUndefined",
+      "run": "grep -n StrictUndefined labs/m16/work/render.py",
+      "assert": {
+        "contains": "StrictUndefined"
+      },
+      "hint": "Pass undefined=StrictUndefined to Environment(...)."
+    },
+    {
+      "id": "m16-opt-dev-renders-clean",
+      "describe": "The dev values render a manifest that passes the policy",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/render.py labs/m16/fixtures/values/dev.yaml labs/m16/work/rendered/dev.yaml && env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/work/rendered/dev.yaml",
+      "assert": {
+        "contains": "PASS: 1 file(s) checked, no violations"
+      },
+      "hint": "Render dev.yaml to labs/m16/work/rendered/dev.yaml, then run the checker on it."
+    },
+    {
+      "id": "m16-opt-latest-value-caught",
+      "describe": "A latest image_tag in a values file is caught after rendering",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/render.py labs/m16/fixtures/values/release-candidate.yaml labs/m16/work/rendered/release-candidate.yaml && env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/work/rendered/release-candidate.yaml",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "The rendered file should hold image: ...:latest and the checker should exit 1."
+    },
+    {
+      "id": "m16-opt-latest-message",
+      "describe": "The latest-tag violation names the container and field",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/render.py labs/m16/fixtures/values/release-candidate.yaml labs/m16/work/rendered/release-candidate.yaml && env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/work/rendered/release-candidate.yaml",
+      "assert": {
+        "contains": "containers/inference | image | tag ':latest' is not pinned"
+      },
+      "hint": "Check that the template writes image: {{ image_repo }}:{{ image_tag }}."
+    },
+    {
+      "id": "m16-opt-missing-value-fails",
+      "describe": "A values file with a missing key makes the render fail with exit 2",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/render.py labs/m16/fixtures/values/incomplete.yaml labs/m16/work/rendered/incomplete.yaml",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Catch jinja2.UndefinedError, print FATAL to stderr and return 2."
+    },
+    {
+      "id": "m16-opt-missing-value-named",
+      "describe": "The failure names the missing variable",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/render.py labs/m16/fixtures/values/incomplete.yaml labs/m16/work/rendered/incomplete.yaml",
+      "assert": {
+        "contains": "'memory_limit' is undefined"
+      },
+      "hint": "Print exc.message from the UndefinedError."
+    }
+  ]
+}

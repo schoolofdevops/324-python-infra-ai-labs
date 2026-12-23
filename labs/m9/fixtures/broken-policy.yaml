@@ -1,0 +1,5 @@
+racks:
+  R01:
+    country: NO
+    notify: on
+    policy_version: 3.10

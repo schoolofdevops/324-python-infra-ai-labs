@@ -1,0 +1,148 @@
+{
+  "checks": [
+    {
+      "id": "m18-tool-compiles",
+      "describe": "The working copy of the release tool exists and is valid Python",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 labs/m18/.venv/bin/python -c 'import ast, pathlib; ast.parse(pathlib.Path(\"labs/m18/work/release_tool.py\").read_text()); print(\"syntax_ok\")'",
+      "assert": {
+        "contains": "syntax_ok"
+      },
+      "hint": "Copy labs/m18/starter/release_tool.py to labs/m18/work/release_tool.py, create the .venv from Before you start, and fix any SyntaxError the traceback names."
+    },
+    {
+      "id": "m18-sample-repo-seeded",
+      "describe": "The sample repository was seeded with the fixed history and the v1.2.0 tag",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'git -C labs/m18/work/sample-repo rev-parse HEAD; git -C labs/m18/work/sample-repo tag --list'",
+      "assert": {
+        "matches": "79c82f8b76645c650743d61af1d5eafdd3b59ee0[\\s\\S]*v1\\.2\\.0"
+      },
+      "hint": "Run bash labs/m18/make_sample_repo.sh from the repository root. It rebuilds labs/m18/work/sample-repo with the same hashes every time."
+    },
+    {
+      "id": "m18-next-version-major",
+      "describe": "A breaking feat! commit makes the next version a major bump (2.0.0)",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T next-version; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "bump         : major\\nnext version : 2\\.0\\.0"
+      },
+      "hint": "level() must read the ! in a subject such as feat!: ... and return 3 (major). Use the CONVENTIONAL pattern with the bang group."
+    },
+    {
+      "id": "m18-changelog-breaking",
+      "describe": "CHANGELOG.md lists the breaking change under its own heading",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 cat labs/m18/work/out/CHANGELOG.md",
+      "assert": {
+        "matches": "## 2\\.0\\.0 - 2026-05-11\\n\\n### Breaking changes\\n- drop legacy v1 config \\(`5a99585`\\)"
+      },
+      "hint": "Run: python labs/m18/work/release_tool.py changelog --output labs/m18/work/out/CHANGELOG.md, with the sample repository still at its seeded head."
+    },
+    {
+      "id": "m18-changelog-skips-docs",
+      "describe": "The docs commit does not appear in the changelog, which does hold the feature and fix sections",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'grep -c \"update readme\" labs/m18/work/out/CHANGELOG.md; grep -c \"^### \" labs/m18/work/out/CHANGELOG.md'",
+      "assert": {
+        "matches": "^0\\n3$"
+      },
+      "hint": "render_changelog() should only list breaking, feat and fix commits. A docs commit has no section. Expect three ### headings."
+    },
+    {
+      "id": "m18-gate-refuses-failing",
+      "describe": "A failing required check refuses the release with exit code 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --ref HEAD; echo \"exit=$?\"; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "action   : REFUSE\\n[\\s\\S]*reason   : tests is failure[\\s\\S]*exit=1"
+      },
+      "hint": "gate() must return success only for a completed run with conclusion success. A conclusion of failure must give REFUSE and exit code 1."
+    },
+    {
+      "id": "m18-gate-refuses-pending",
+      "describe": "A check that has not finished refuses the release with exit code 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --ref HEAD~2; echo \"exit=$?\"; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "tests=pending[\\s\\S]*reason   : tests is pending[\\s\\S]*exit=1"
+      },
+      "hint": "A run whose status is not completed (conclusion null) is pending, never success. Check the status field before the conclusion."
+    },
+    {
+      "id": "m18-gate-refuses-empty",
+      "describe": "An empty list of check runs refuses the release with exit code 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --ref HEAD~3; echo \"exit=$?\"; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "\\(0 runs returned\\)[\\s\\S]*reason   : tests is missing; lint is missing[\\s\\S]*exit=1"
+      },
+      "hint": "Ask for each required check by name. A loop that only looks for failures lets an empty list through."
+    },
+    {
+      "id": "m18-gate-needs-exact-sha",
+      "describe": "A check that belongs to the parent commit does not count",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --ref HEAD~4; echo \"exit=$?\"; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "tests=success lint=missing[\\s\\S]*exit=1"
+      },
+      "hint": "Filter the runs on head_sha == the commit being released before you look at status and conclusion."
+    },
+    {
+      "id": "m18-dry-run-changes-nothing",
+      "describe": "A green commit plans TAG in dry-run with exit 0 and creates no tag",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --ref HEAD~1; echo \"exit=$?\"; git -C $tmp/sample-repo tag --list; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "action   : TAG[\\s\\S]*dry-run, nothing changed[\\s\\S]*exit=0\\nv1\\.2\\.0\\n$"
+      },
+      "hint": "Only create the tag when args.apply is true. Without --apply print the plan and return 0."
+    },
+    {
+      "id": "m18-apply-then-noop",
+      "describe": "--apply creates the tag once and the second --apply is a NOOP with exit 0",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --ref HEAD~1 --apply >/dev/null; echo \"first=$?\"; $T release --ref HEAD~1 --apply; echo \"second=$?\"; git -C $tmp/sample-repo tag --list; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "first=0[\\s\\S]*action   : NOOP[\\s\\S]*second=0\\nv1\\.2\\.0\\nv2\\.0\\.0\\n$"
+      },
+      "hint": "In plan_release(), return NOOP when the latest tag already points at this commit, before you count commits since that tag."
+    },
+    {
+      "id": "m18-apply-cannot-override",
+      "describe": "--apply on the red head commit is still refused and creates no tag",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T release --apply; echo \"exit=$?\"; git -C $tmp/sample-repo tag --list | wc -l; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "refused, --apply cannot override[\\s\\S]*exit=1\\n\\s*1\\n$"
+      },
+      "hint": "--apply may only choose between printing and acting. The gate runs before it and cannot be skipped."
+    },
+    {
+      "id": "m18-tag-conflict-refused",
+      "describe": "A tag name that already points at another commit is refused",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; git -C $tmp/sample-repo tag v2.0.0 HEAD; $T release --ref HEAD~1 --apply; echo \"exit=$?\"; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "reason   : v2\\.0\\.0 already points at 79c82f8b7664[\\s\\S]*exit=1"
+      },
+      "hint": "Add the second Part D block: if refs/tags/<target> exists and resolves to a different SHA, REFUSE. Never move a tag."
+    },
+    {
+      "id": "m18-token-not-printed",
+      "describe": "The synthetic token never appears in the tool output",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; a=$($T release --apply 2>&1; $T release --ref HEAD~1 2>&1); echo \"$a\" | grep -c \"release plan\"; echo \"$a\" | grep -c lab-not-a-real-token; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "^2\\n0$"
+      },
+      "hint": "Send the token only in the Authorization header. Never print the header, the token or the environment."
+    },
+    {
+      "id": "m18-server-down-exit-2",
+      "describe": "With no CI service reachable the tool exits 2 and says so on stderr",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; T=\"labs/m18/.venv/bin/python labs/m18/work/release_tool.py --repo $tmp/sample-repo\"; $T --api http://127.0.0.1:8719 release; echo \"exit=$?\";rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "error: cannot connect to the CI API at http://127\\.0\\.0\\.1:8719\\nexit=2"
+      },
+      "hint": "Catch httpx.ConnectError in fetch_check_runs and raise ToolError. main() prints the message to stderr and returns 2."
+    },
+    {
+      "id": "m18-release-tag-on-green-commit",
+      "describe": "In your sample repository v2.0.0 points at the last green commit",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'a=$(git -C labs/m18/work/sample-repo rev-parse v2.0.0^{commit}); b=$(git -C labs/m18/work/sample-repo rev-parse HEAD~1); [ -n \"$a\" ] && [ \"$a\" = \"$b\" ] && echo tag_on_green'",
+      "assert": {
+        "contains": "tag_on_green"
+      },
+      "hint": "Run: python labs/m18/work/release_tool.py release --ref HEAD~1 --apply (with the mock service running). If the tag is on another commit, move it back with git tag -f."
+    }
+  ]
+}

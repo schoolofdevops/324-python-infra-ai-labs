@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "id": "m10-opt-crash",
+      "describe": "gpu_total.py crashes on the bad row",
+      "run": "python3 labs/m10/gpu_total.py labs/m10/assets.csv",
+      "assert": {
+        "contains": "TypeError"
+      },
+      "hint": "Create labs/m10/gpu_total.py from the optional section."
+    },
+    {
+      "id": "m10-opt-pdb-row",
+      "describe": "pdb stops on the bad row and shows its dictionary",
+      "run": "printf 'b 9, row[\"free_gpus\"] is None\\nc\\np row\\np total\\nq\\n' | python3 -m pdb labs/m10/gpu_total.py labs/m10/assets.csv",
+      "assert": {
+        "contains": "'hostname': 'broken-host-01'"
+      },
+      "hint": "The breakpoint must be on the line total += int(...), line 9 of gpu_total.py."
+    },
+    {
+      "id": "m10-opt-pdb-total",
+      "describe": "pdb shows the running total of 22 before the crash",
+      "run": "printf 'b 9, row[\"free_gpus\"] is None\\nc\\np row\\np total\\nq\\n' | python3 -m pdb labs/m10/gpu_total.py labs/m10/assets.csv",
+      "assert": {
+        "contains": "(Pdb) 22"
+      },
+      "hint": "Print total after the breakpoint is hit."
+    }
+  ]
+}

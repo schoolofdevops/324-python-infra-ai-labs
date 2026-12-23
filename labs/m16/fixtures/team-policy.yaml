@@ -1,0 +1,10 @@
+# Team policy for the LLM manifests
+allowed_namespaces:
+  - support-llm
+  - monitoring
+require_limits:
+  - cpu
+  - memory
+gpu_containers:
+  - inference
+require_non_root: true

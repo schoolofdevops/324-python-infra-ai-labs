@@ -1,0 +1,130 @@
+{
+  "checks": [
+    {
+      "id": "m6-files-present",
+      "describe": "Fixture, untouched starter, and working summarize_fleet.py exist",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 sh -c 'test -f labs/m6/fleet_fixtures.py && test -f labs/m6/starter/summarize_fleet.py && test -f labs/m6/summarize_fleet.py'",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Copy labs/m6/starter/summarize_fleet.py to labs/m6/summarize_fleet.py before editing."
+    },
+    {
+      "id": "m6-fleet-exit-zero",
+      "describe": "summarize_fleet.py exits 0 on the 12-host fixture",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Filter out None and negative readings before calling sorted() so numeric comparisons do not raise TypeError."
+    },
+    {
+      "id": "m6-rack-r01-count",
+      "describe": "Rack R01 reports 3/4 unhealthy (WARN=1, CRITICAL=1, UNKNOWN=1)",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py",
+      "assert": {
+        "contains": "R01: 3/4 unhealthy (WARN=1, CRITICAL=1, UNKNOWN=1)"
+      },
+      "hint": "Check disk thresholds on R01: 18.5 is WARN, None is UNKNOWN, and 6.5 is CRITICAL."
+    },
+    {
+      "id": "m6-rack-r02-count",
+      "describe": "Rack R02 reports 2/4 unhealthy (WARN=0, CRITICAL=2, UNKNOWN=0) with 0.0 GiB as CRITICAL",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py",
+      "assert": {
+        "contains": "R02: 2/4 unhealthy (WARN=0, CRITICAL=2, UNKNOWN=0)"
+      },
+      "hint": "0.0 free_disk_gib must classify as CRITICAL (< 10.0), and 25.0 classifies as OK (>= 25.0)."
+    },
+    {
+      "id": "m6-rack-r03-count",
+      "describe": "Rack R03 reports 2/4 unhealthy (WARN=1, CRITICAL=0, UNKNOWN=1) with 10.0 as WARN and -1.0 as UNKNOWN",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py",
+      "assert": {
+        "contains": "R03: 2/4 unhealthy (WARN=1, CRITICAL=0, UNKNOWN=1)"
+      },
+      "hint": "10.0 free_disk_gib is WARN (< 25.0), and negative -1.0 is UNKNOWN (< 0)."
+    },
+    {
+      "id": "m6-full-disk-blocker",
+      "describe": "while + break scan identifies gpu-host-05 as first 0.0 GiB full-disk blocker",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py",
+      "assert": {
+        "contains": "First full-disk blocker (0.0 GiB): gpu-host-05"
+      },
+      "hint": "Scan hosts with a while loop and break as soon as free_disk_gib == 0.0."
+    },
+    {
+      "id": "m6-bottom-three-tiebreak",
+      "describe": "Bottom 3 valid hosts sort deterministically by (free_disk_gib, hostname)",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py",
+      "assert": {
+        "matches": "1\\. gpu-host-05 \\(rack=R02, free_disk_gib=0\\.0, status=CRITICAL\\)\\n\\s*2\\. app-host-02 \\(rack=R02, free_disk_gib=6\\.5, status=CRITICAL\\)\\n\\s*3\\. gpu-host-04 \\(rack=R01, free_disk_gib=6\\.5, status=CRITICAL\\)"
+      },
+      "hint": "Exclude UNKNOWN readings (None and < 0) and sort with key=lambda h: (h['free_disk_gib'], h['hostname'])."
+    },
+    {
+      "id": "m6-empty-fleet-exit",
+      "describe": "Empty fleet mode exits 0 without ZeroDivisionError",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py empty",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Guard if not hosts: before dividing by len(hosts)."
+    },
+    {
+      "id": "m6-empty-fleet-unknown",
+      "describe": "Empty fleet reports FLEET STATUS: UNKNOWN",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py empty",
+      "assert": {
+        "contains": "FLEET STATUS: UNKNOWN (0 hosts"
+      },
+      "hint": "When hosts is empty ([]), print FLEET STATUS: UNKNOWN (0 hosts — no telemetry records)."
+    },
+    {
+      "id": "m6-empty-fleet-no-false-100",
+      "describe": "Empty fleet never claims 100% health",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py empty",
+      "assert": {
+        "absent": "100"
+      },
+      "hint": "Never report 100% or 100.0% health when 0 hosts were inspected."
+    },
+    {
+      "id": "m6-unknown-only-guard",
+      "describe": "Non-empty fleet with only UNKNOWN disk readings prints 'none' for bottom 3 without crashing",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py unknown_only",
+      "assert": {
+        "contains": "Bottom 3 hosts by free disk space: none"
+      },
+      "hint": "Guard empty rankable_hosts separately from empty hosts so None/-1.0-only fleets print 'none'."
+    },
+    {
+      "id": "m6-unknown-only-status",
+      "describe": "All-UNKNOWN fleet is DEGRADED with 0/2 OK and 2 unhealthy, not healthy",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/summarize_fleet.py unknown_only",
+      "assert": {
+        "contains": "FLEET STATUS: DEGRADED (0/2 OK, 0.0% healthy, 2 unhealthy)"
+      },
+      "hint": "UNKNOWN hosts count as unhealthy: only OK hosts add to ok_count."
+    },
+    {
+      "id": "m6-monolithic-no-def",
+      "describe": "Script stays a top-to-bottom monolith: no def blocks, one lambda sort key",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 -c 'import ast, pathlib; t = ast.parse(pathlib.Path(\"labs/m6/summarize_fleet.py\").read_text()); print(\"defs=%d lambdas=%d\" % (sum(isinstance(n, ast.FunctionDef) for n in ast.walk(t)), sum(isinstance(n, ast.Lambda) for n in ast.walk(t))))'",
+      "assert": {
+        "contains": "defs=0 lambdas=1"
+      },
+      "hint": "Keep the script as plain top-level code with a single lambda for sorted(key=...); functions come in the next module."
+    },
+    {
+      "id": "m6-starter-untouched",
+      "describe": "The starter copy is left unedited and still has the original crash",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m6/starter/summarize_fleet.py empty",
+      "assert": {
+        "contains": "ZeroDivisionError"
+      },
+      "hint": "Edit labs/m6/summarize_fleet.py, never the file under labs/m6/starter/."
+    }
+  ]
+}

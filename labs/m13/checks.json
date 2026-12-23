@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "id": "fetch-all-pages",
+      "describe": "Client follows next_cursor across all three pages",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py",
+      "assert": {
+        "contains": "Fetched 5 hosts across 3 pages."
+      },
+      "hint": "Run the client again. It should print one Fetching line per page, then the total. Check the loop that follows next_cursor."
+    },
+    {
+      "id": "timeout-classified",
+      "describe": "A slow endpoint is reported as a transport timeout",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /slow",
+      "assert": {
+        "contains": "Error [transport] no answer within 2.0 seconds"
+      },
+      "hint": "Check that httpx.Client gets timeout=httpx.Timeout(2.0) and that main catches httpx.TimeoutException."
+    },
+    {
+      "id": "unauth-classified",
+      "describe": "A 401 is reported as a status error",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /unauth",
+      "assert": {
+        "contains": "Error [status] HTTP 401"
+      },
+      "hint": "Check that get_json calls response.raise_for_status() and main catches httpx.HTTPStatusError."
+    },
+    {
+      "id": "bad-json-classified",
+      "describe": "A truncated 200 body is reported as a body error",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /bad-json",
+      "assert": {
+        "contains": "Error [body] response is not valid JSON"
+      },
+      "hint": "Check that main catches ValueError, which covers JSON decode errors."
+    },
+    {
+      "id": "not-found-classified",
+      "describe": "A 404 is reported as a status error",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /nothing",
+      "assert": {
+        "contains": "Error [status] HTTP 404"
+      },
+      "hint": "The 404 should go through the same HTTPStatusError handler as the 401."
+    },
+    {
+      "id": "connect-error-classified",
+      "describe": "An unreachable server is reported as a transport error",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; LAB_BASE_URL=http://127.0.0.1:9 labs/m13/.venv/bin/python labs/m13/fetch_inventory.py",
+      "assert": {
+        "contains": "Error [transport] cannot connect to the API"
+      },
+      "hint": "Check that main catches httpx.ConnectError and that BASE_URL reads LAB_BASE_URL."
+    },
+    {
+      "id": "failure-exit-code",
+      "describe": "A failed fetch exits with 1",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /unauth >/dev/null; echo exit=$?",
+      "assert": {
+        "contains": "exit=1"
+      },
+      "hint": "main should return 1 after printing an error."
+    },
+    {
+      "id": "missing-token-exit",
+      "describe": "A missing LAB_TOKEN stops the client with exit 2",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; LAB_TOKEN= labs/m13/.venv/bin/python labs/m13/fetch_inventory.py; echo exit=$?",
+      "assert": {
+        "matches": "Error \\[config\\] LAB_TOKEN is not set\\nexit=2"
+      },
+      "hint": "main should print the config error and return 2 before any request."
+    },
+    {
+      "id": "max-pages-guard",
+      "describe": "The pagination loop has a MAX_PAGES guard of 50",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; grep -c 'MAX_PAGES = 50' labs/m13/fetch_inventory.py",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Define MAX_PAGES = 50 near the top and use it in the for loop."
+    },
+    {
+      "id": "token-not-leaked",
+      "describe": "The token never appears in normal, debug or error output (and the client really ran)",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; OUT=$((labs/m13/.venv/bin/python labs/m13/fetch_inventory.py; LAB_DEBUG=1 labs/m13/.venv/bin/python labs/m13/fetch_inventory.py; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /unauth; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py /bad-json) 2>&1); echo \"$OUT\" | grep -q \"Fetched 5 hosts\" && ! echo \"$OUT\" | grep -q lab-not-a-real-token && echo CLEAN",
+      "assert": {
+        "contains": "CLEAN"
+      },
+      "hint": "Never print client.headers or dict(client.headers). Print redacted(client.headers) instead."
+    },
+    {
+      "id": "debug-headers-redacted",
+      "describe": "Debug output shows the Authorization header as [redacted]",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; LAB_DEBUG=1 labs/m13/.venv/bin/python labs/m13/fetch_inventory.py",
+      "assert": {
+        "contains": "'authorization': '[redacted]'"
+      },
+      "hint": "Add the redacted helper and print redacted(client.headers) when LAB_DEBUG is set."
+    }
+  ]
+}

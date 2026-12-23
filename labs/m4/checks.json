@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "id": "m4-starter-intact",
+      "describe": "starter_disk_alert.py remains intact and reproduces the truthiness bug on 0.0 GiB",
+      "run": "python3 labs/m4/starter_disk_alert.py",
+      "assert": {
+        "contains": "host=gpu-host-01 rack=R01 free_disk_gib=0.0 status=UNKNOWN"
+      },
+      "hint": "Keep labs/m4/starter_disk_alert.py as the untouched buggy reference and put your fix in labs/m4/classify_disk.py."
+    },
+    {
+      "id": "m4-explicit-is-none",
+      "describe": "classify_disk.py uses explicit 'is None' guard without truthiness 'not free_disk_gib' or forbidden host names",
+      "run": "python3 -c 'from pathlib import Path; s = Path(\"labs/m4/classify_disk.py\").read_text(); assert \"is None\" in s, \"missing is None\"; assert \"not free_disk_gib\" not in s, \"uses truthiness\"; assert \"gpu-node-01\" not in s and \"rack-a01\" not in s, \"forbidden identifier\"; print(\"SYNTAX_\" + \"GUARD_OK\")'",
+      "assert": {
+        "matches": "^SYNTAX_GUARD_OK$"
+      },
+      "hint": "Check labs/m4/classify_disk.py: write 'if free_disk_gib is None or free_disk_gib < 0:' and use gpu-host-01 in R01."
+    },
+    {
+      "id": "m4-none-unknown",
+      "describe": "classify_disk.py classifies None as UNKNOWN without raising TypeError",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk.py None",
+      "assert": {
+        "contains": "free_disk_gib=None status=UNKNOWN"
+      },
+      "hint": "Guard None before any '<' comparison in labs/m4/classify_disk.py."
+    },
+    {
+      "id": "m4-negative-unknown",
+      "describe": "classify_disk.py classifies negative readings (-1 and -0.01) as UNKNOWN",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk.py -1 && python3 labs/m4/run_reading.py labs/m4/classify_disk.py -0.01",
+      "assert": {
+        "matches": "^host=gpu-host-01 rack=R01 free_disk_gib=-1 status=UNKNOWN\\nhost=gpu-host-01 rack=R01 free_disk_gib=-0\\.01 status=UNKNOWN$"
+      },
+      "hint": "Include 'or free_disk_gib < 0' in the top UNKNOWN guard clause of labs/m4/classify_disk.py."
+    },
+    {
+      "id": "m4-zero-critical",
+      "describe": "classify_disk.py classifies both integer 0 and float 0.0 as CRITICAL (never UNKNOWN)",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk.py 0 && python3 labs/m4/run_reading.py labs/m4/classify_disk.py 0.0",
+      "assert": {
+        "matches": "^host=gpu-host-01 rack=R01 free_disk_gib=0 status=CRITICAL\\nhost=gpu-host-01 rack=R01 free_disk_gib=0\\.0 status=CRITICAL$"
+      },
+      "hint": "A completely full disk (0 or 0.0 GiB free) must hit 'elif free_disk_gib < 10.0:' -> CRITICAL."
+    },
+    {
+      "id": "m4-below-10-critical",
+      "describe": "classify_disk.py classifies 9.9 and 9.99 GiB as CRITICAL (narrowest band checked before < 25.0)",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk.py 9.9 && python3 labs/m4/run_reading.py labs/m4/classify_disk.py 9.99",
+      "assert": {
+        "matches": "^host=gpu-host-01 rack=R01 free_disk_gib=9\\.9 status=CRITICAL\\nhost=gpu-host-01 rack=R01 free_disk_gib=9\\.99 status=CRITICAL$"
+      },
+      "hint": "Order 'elif free_disk_gib < 10.0:' above 'elif free_disk_gib < 25.0:' in labs/m4/classify_disk.py."
+    },
+    {
+      "id": "m4-warn-band-boundaries",
+      "describe": "classify_disk.py classifies 10.0, 10.01, 20.0, 24.9, and 24.99 GiB as WARN",
+      "run": "for v in 10.0 10.01 20.0 24.9 24.99; do python3 labs/m4/run_reading.py labs/m4/classify_disk.py \"$v\"; done",
+      "assert": {
+        "matches": "^host=gpu-host-01 rack=R01 free_disk_gib=10\\.0 status=WARN\\nhost=gpu-host-01 rack=R01 free_disk_gib=10\\.01 status=WARN\\nhost=gpu-host-01 rack=R01 free_disk_gib=20\\.0 status=WARN\\nhost=gpu-host-01 rack=R01 free_disk_gib=24\\.9 status=WARN\\nhost=gpu-host-01 rack=R01 free_disk_gib=24\\.99 status=WARN$"
+      },
+      "hint": "Use strict '< 10.0' for CRITICAL and '< 25.0' for WARN so 10.0 through 24.99 land in WARN."
+    },
+    {
+      "id": "m4-ok-band-boundaries",
+      "describe": "classify_disk.py classifies 25.0, 25.01, and 42.5 GiB as OK",
+      "run": "for v in 25.0 25.01 42.5; do python3 labs/m4/run_reading.py labs/m4/classify_disk.py \"$v\"; done",
+      "assert": {
+        "matches": "^host=gpu-host-01 rack=R01 free_disk_gib=25\\.0 status=OK\\nhost=gpu-host-01 rack=R01 free_disk_gib=25\\.01 status=OK\\nhost=gpu-host-01 rack=R01 free_disk_gib=42\\.5 status=OK$"
+      },
+      "hint": "Ensure exact 25.0 GiB falls into OK (>= 25.0), not WARN."
+    }
+  ]
+}

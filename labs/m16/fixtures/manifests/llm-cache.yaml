@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: llm-cache
+  namespace: support-llm
+spec:
+  serviceName: llm-cache
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llm-cache
+  template:
+    metadata:
+      labels:
+        app: llm-cache
+    spec:
+      containers:
+      - name: redis
+        image: redis@sha256:3f5a1c0e9d7b4a2c8e6f1d0b9a8c7e5d4f3b2a1c0e9d8f7a6b5c4d3e2f1a0b9c
+        resources:
+          limits:
+            cpu: "1"
+            memory: 1Gi
+        securityContext:
+          runAsNonRoot: true
+      - name: exporter
+        image: prom/redis-exporter
+        resources:
+          limits:
+            cpu: 100m
+            memory: 64Mi

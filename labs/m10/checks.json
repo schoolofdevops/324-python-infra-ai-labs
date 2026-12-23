@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "id": "m10-inventory-rows",
+      "describe": "assets.csv has the header and 15 hosts",
+      "run": "wc -l < labs/m10/assets.csv",
+      "assert": {
+        "matches": "^\\s*16\\s*$"
+      },
+      "hint": "Recreate labs/m10/assets.csv from Part A; it should have 16 lines."
+    },
+    {
+      "id": "m10-silent-hides-rows",
+      "describe": "Starter script silently drops hosts and still says ALL CLEAR",
+      "run": "python3 labs/m10/silent_audit.py",
+      "assert": {
+        "contains": "Loaded 9 hosts."
+      },
+      "hint": "In silent_audit.py the last line should point at labs/m10/assets.csv."
+    },
+    {
+      "id": "m10-silent-still-clear",
+      "describe": "Starter script prints the false status",
+      "run": "python3 labs/m10/silent_audit.py",
+      "assert": {
+        "contains": "STATUS: ALL CLEAR"
+      },
+      "hint": "Create silent_audit.py exactly as shown in Part A."
+    },
+    {
+      "id": "m10-no-broad-except",
+      "describe": "Fixed script has no broad or bare except",
+      "run": "grep -nE 'except( Exception|:)' labs/m10/fixed_audit.py; echo done",
+      "assert": {
+        "absent": "except"
+      },
+      "hint": "Catch FileNotFoundError and InventoryRowError only."
+    },
+    {
+      "id": "m10-missing-file-exit-2",
+      "describe": "Missing file exits 2",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/asset.csv",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Call sys.exit(2) in the FileNotFoundError branch."
+    },
+    {
+      "id": "m10-missing-file-fatal",
+      "describe": "Missing file prints FATAL",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/asset.csv",
+      "assert": {
+        "contains": "FATAL: missing inventory file 'labs/m10/asset.csv'"
+      },
+      "hint": "Print the FATAL message to stderr before exiting."
+    },
+    {
+      "id": "m10-no-arg-exit-2",
+      "describe": "No argument exits 2",
+      "run": "python3 labs/m10/fixed_audit.py",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Exit 2 when sys.argv does not hold exactly one filename."
+    },
+    {
+      "id": "m10-row-quarantined",
+      "describe": "Bad row is quarantined with line number and host",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/assets.csv",
+      "assert": {
+        "contains": "WARN: quarantined line 11 (broken-host-01)"
+      },
+      "hint": "Catch InventoryRowError inside the row loop and print a WARN with reader.line_num."
+    },
+    {
+      "id": "m10-valid-rows-kept",
+      "describe": "The 14 valid hosts are kept",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/assets.csv",
+      "assert": {
+        "contains": "Loaded 14 hosts."
+      },
+      "hint": "Only the bad row should be skipped; append the rest in the else branch."
+    },
+    {
+      "id": "m10-status-incomplete",
+      "describe": "Summary says INCOMPLETE with the count",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/assets.csv",
+      "assert": {
+        "contains": "STATUS: INCOMPLETE (rows quarantined: 1)"
+      },
+      "hint": "Print INCOMPLETE whenever quarantined is not zero."
+    },
+    {
+      "id": "m10-incomplete-exit-1",
+      "describe": "Incomplete audit exits 1",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/assets.csv",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Return 1 from run_audit and pass it to sys.exit."
+    },
+    {
+      "id": "m10-clean-complete",
+      "describe": "Clean file reports COMPLETE and exits 0",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/assets_clean.csv",
+      "assert": {
+        "contains": "STATUS: COMPLETE"
+      },
+      "hint": "Create assets_clean.csv with grep -v as shown, and print COMPLETE only when nothing was quarantined."
+    },
+    {
+      "id": "m10-clean-exit-0",
+      "describe": "Clean file exits 0",
+      "run": "python3 labs/m10/fixed_audit.py labs/m10/assets_clean.csv",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Return 0 when nothing was quarantined."
+    }
+  ]
+}

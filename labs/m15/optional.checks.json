@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "id": "m15-opt-prune-dry-run-default",
+      "describe": "prune without --apply prints the plan and deletes nothing",
+      "run": "sh -c 'docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha aa00001 > /dev/null || exit 9; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha bb00002 > /dev/null || exit 9; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha cc00003 > /dev/null || exit 9; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha dd00004 > /dev/null || exit 9; echo \"keep=$(env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py prune | grep -c \"^KEEP\")\"; echo \"images_after=$(docker images --filter label=opsgate.lab=m15 --format \"{{.Tag}}\" | wc -l | tr -d \" \")\"; docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1'",
+      "assert": {
+        "matches": "keep=2\\nimages_after=4"
+      },
+      "hint": "prune must print the plan and return 0 without calling client.images.remove unless --apply is set."
+    },
+    {
+      "id": "m15-opt-in-use-image-protected",
+      "describe": "An image used by a container is SKIP, survives --apply, and a second run deletes nothing",
+      "run": "sh -c 'docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha aa00001 > /dev/null || exit 9; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha bb00002 > /dev/null || exit 9; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha cc00003 > /dev/null || exit 9; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha dd00004 > /dev/null || exit 9; docker run -d --name opsgate-m15-pinned-check --label opsgate.lab=m15 opsgate-m15-web:1.0.0-aa00001 > /dev/null; echo \"skip=$(env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py prune | grep -c \"^SKIP\")\"; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py prune --apply > /dev/null; echo \"pinned_left=$(docker images -q opsgate-m15-web:1.0.0-aa00001 | wc -l | tr -d \" \")\"; echo \"bb_left=$(docker images -q opsgate-m15-web:1.0.0-bb00002 | wc -l | tr -d \" \")\"; echo \"second_run_delete=$(env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py prune --apply | grep -c \"^DELETE\")\"; docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1'",
+      "assert": {
+        "matches": "skip=1\\npinned_left=1\\nbb_left=0\\nsecond_run_delete=0"
+      },
+      "hint": "Build the set of image IDs used by any container (client.containers.list(all=True)) and mark those images SKIP. Never pass force=True to images.remove."
+    },
+    {
+      "id": "m15-opt-broken-build-exit-1",
+      "describe": "A failed build exits 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --dockerfile Dockerfile.broken --sha ee00005",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Catch docker.errors.BuildError in main (before DockerException) and return 1."
+    },
+    {
+      "id": "m15-opt-broken-build-names-error",
+      "describe": "The failed build report names the Python error and creates no image",
+      "run": "sh -c 'env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --dockerfile Dockerfile.broken --sha ee00005 2>&1; echo \"image_left=$(docker images -q opsgate-m15-web:1.0.0-ee00005 | wc -l | tr -d \" \")\"'",
+      "assert": {
+        "matches": "ModuleNotFoundError: No module named 'not_a_real_module'[\\s\\S]*image_left=0"
+      },
+      "hint": "Print exc.msg and the last line of exc.build_log that contains Error, with the colour codes removed."
+    },
+    {
+      "id": "m15-opt-registry-digests-match",
+      "describe": "A push to a local registry reports matching digests",
+      "run": "sh -c 'docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1; docker rm -f opsgate-m15-registry >/dev/null 2>&1; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py build --sha ff00006 > /dev/null || exit 9; docker run -d --name opsgate-m15-registry --label opsgate.lab=m15 -p 127.0.0.1:5001:5000 registry:3.1.5 > /dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:5001/v2/ && break; sleep 1; done; env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m15/.venv/bin/python labs/m15/work/image_tool_optional.py push --sha ff00006; echo \"exit=$?\"; docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f >/dev/null 2>&1; docker images --filter label=opsgate.lab=m15 --format '\"'\"'{{.Repository}}:{{.Tag}}'\"'\"' | xargs -r docker rmi >/dev/null 2>&1'",
+      "assert": {
+        "matches": "^digests match$[\\s\\S]*exit=0"
+      },
+      "hint": "Compare three digests: the one in the push stream, the Docker-Content-Digest header from the registry, and the RepoDigests entry Docker recorded after the push."
+    }
+  ]
+}

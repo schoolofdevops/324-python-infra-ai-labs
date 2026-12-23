@@ -1,0 +1,58 @@
+{
+  "checks": [
+    {
+      "id": "opt-review-tests-pass",
+      "describe": "The four optional review files pass on the fixed candidate",
+      "run": "labs/m29/.venv/bin/python -m pytest labs/m29/candidate labs/m29/review/test_review_retry.py labs/m29/review/test_review_header_leak.py labs/m29/review/test_review_freshness.py labs/m29/review/test_review_readings.py",
+      "assert": {
+        "matches": "^\\d+ passed"
+      },
+      "hint": "Fix patches 05 to 08 in labs/m29/candidate as shown in the optional sections."
+    },
+    {
+      "id": "opt-review-tests-catch-the-agent-code",
+      "describe": "The optional review files fail on the agent's original code",
+      "run": "labs/m29/.venv/bin/python -m pytest -o pythonpath=supplied labs/m29/review/test_review_retry.py labs/m29/review/test_review_header_leak.py labs/m29/review/test_review_freshness.py labs/m29/review/test_review_readings.py",
+      "assert": {
+        "contains": "6 failed"
+      },
+      "hint": "Each optional review test must fail against labs/m29/supplied."
+    },
+    {
+      "id": "opt-agent-test-restored",
+      "describe": "The weakened freshness test is back to the original",
+      "run": "diff -q labs/m29/base/tests/test_freshness.py labs/m29/candidate/tests/test_freshness.py",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Copy labs/m29/base/tests/test_freshness.py over labs/m29/candidate/tests/test_freshness.py."
+    },
+    {
+      "id": "opt-no-v1-calls",
+      "describe": "readings.py has no Pydantic v1 names",
+      "run": "cat labs/m29/candidate/readings.py",
+      "assert": {
+        "absent": "parse_obj"
+      },
+      "hint": "Use model_validate, model_dump and field_validator."
+    },
+    {
+      "id": "opt-no-retries-kwarg",
+      "describe": "readings.py does not pass retries to httpx.Client",
+      "run": "cat labs/m29/candidate/readings.py",
+      "assert": {
+        "absent": "retries"
+      },
+      "hint": "httpx.Client has no retries option."
+    },
+    {
+      "id": "opt-verdicts",
+      "describe": "VERDICTS.md records a verdict for patches 05 to 08",
+      "run": "grep -cE '^\\| 0[5-8] .*\\| (REJECT|REVISE) \\|' labs/m29/review/VERDICTS.md",
+      "assert": {
+        "matches": "^4$"
+      },
+      "hint": "Add rows 05 to 08."
+    }
+  ]
+}

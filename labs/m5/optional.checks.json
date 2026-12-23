@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "broken-clone-reproduces-shared-list",
+      "describe": "broken_clone.py reproduces shared inner gpu_serials list across shallow-copied hosts",
+      "run": "python3 labs/m5/broken_clone.py",
+      "assert": { "matches": "shared_inner_list=True[\\s\\S]*gpu-host-06 serials: \\['GPU-7201', 'GPU-7202'\\]" },
+      "hint": "Keep labs/m5/broken_clone.py intact using default_gpu_template.copy()."
+    },
+    {
+      "id": "clone-hosts-exits-zero",
+      "describe": "clone_hosts.py executes cleanly with exit code 0",
+      "run": "python3 labs/m5/clone_hosts.py",
+      "assert": { "exit": 0 },
+      "hint": "Import copy and use copy.deepcopy(default_gpu_template) in labs/m5/clone_hosts.py."
+    },
+    {
+      "id": "clone-hosts-isolates-each-host",
+      "describe": "clone_hosts.py isolates gpu-host-04, gpu-host-05, gpu-host-06, and template serial lists",
+      "run": "python3 labs/m5/clone_hosts.py",
+      "assert": { "matches": "shared_inner_list=False[\\s\\S]*gpu-host-04 serials: \\['GPU-7201'\\][\\s\\S]*gpu-host-05 serials: \\['GPU-7202'\\][\\s\\S]*gpu-host-06 serials: \\[\\][\\s\\S]*template serials:\\s+\\[\\]" },
+      "hint": "Verify copy.deepcopy() gives each cloned host its own independent gpu_serials list."
+    },
+    {
+      "id": "clone-hosts-deepcopy-identity",
+      "describe": "clone_hosts.py creates distinct inner list objects and leaves default_gpu_template empty",
+      "run": "python3 -c 'import runpy; ns = runpy.run_path(\"labs/m5/clone_hosts.py\"); a, b, c, t = ns[\"host_a\"], ns[\"host_b\"], ns[\"host_c\"], ns[\"default_gpu_template\"]; assert a[\"gpu_serials\"] is not b[\"gpu_serials\"] and b[\"gpu_serials\"] is not c[\"gpu_serials\"] and a[\"gpu_serials\"] is not t[\"gpu_serials\"]; assert a[\"gpu_serials\"] == [\"GPU-7201\"] and b[\"gpu_serials\"] == [\"GPU-7202\"] and c[\"gpu_serials\"] == [] and t[\"gpu_serials\"] == []; assert a[\"free_gpus\"] == 1 and b[\"free_gpus\"] == 1 and c[\"free_gpus\"] == 0; print(\"M5_DEEPCOPY_OK\")'",
+      "assert": { "contains": "M5_DEEPCOPY_OK" },
+      "hint": "Ensure host_a, host_b, and host_c are cloned with copy.deepcopy(default_gpu_template)."
+    }
+  ]
+}

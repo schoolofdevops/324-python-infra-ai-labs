@@ -1,0 +1,11 @@
+{
+  "GPU-1111": "free",
+  "GPU-2222": "free",
+  "GPU-3333": "free",
+  "GPU-4444": "free",
+  "GPU-5555": "free",
+  "GPU-6666": "allocated",
+  "GPU-7777": "free",
+  "GPU-8888": "free",
+  "GPU-9999": "free"
+}

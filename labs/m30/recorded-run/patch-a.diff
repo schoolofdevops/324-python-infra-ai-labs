@@ -1,0 +1,41 @@
+diff --git a/src/capcheck/capacity.py b/src/capcheck/capacity.py
+index a08fe9e..270f637 100644
+--- a/src/capcheck/capacity.py
++++ b/src/capcheck/capacity.py
+@@ -1,7 +1,13 @@
+ """Disk capacity bands for one host."""
+ 
++MAX_AGE_SECONDS = 300
++
+ 
+ def evaluate_capacity(free_disk_gib, telemetry_age_seconds):
++    if free_disk_gib is None or free_disk_gib < 0:
++        return "UNKNOWN"
++    if telemetry_age_seconds > MAX_AGE_SECONDS:
++        return "UNKNOWN"
+     if free_disk_gib < 10.0:
+         return "CRITICAL"
+     if free_disk_gib < 25.0:
+diff --git a/tests/test_capacity_agent.py b/tests/test_capacity_agent.py
+new file mode 100644
+index 0000000..7ddb89d
+--- /dev/null
++++ b/tests/test_capacity_agent.py
+@@ -0,0 +1,17 @@
++from capcheck.capacity import evaluate_capacity
++
++
++def test_missing_disk_is_unknown():
++    assert evaluate_capacity(None, 45) == "UNKNOWN"
++
++
++def test_negative_disk_is_unknown():
++    assert evaluate_capacity(-1.0, 45) == "UNKNOWN"
++
++
++def test_stale_reading_is_unknown():
++    assert evaluate_capacity(42.5, 301) == "UNKNOWN"
++
++
++def test_zero_disk_is_critical():
++    assert evaluate_capacity(0.0, 45) == "CRITICAL"

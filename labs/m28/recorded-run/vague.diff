@@ -1,0 +1,39 @@
+--- a/classifier.py
++++ b/classifier.py
+@@ -1,17 +1,30 @@
++# Disk thresholds in GiB. Hosts below a threshold get the matching status.
++CRITICAL_GIB = 10.0
++WARN_GIB = 25.0
+ MAX_AGE_SECONDS = 300
+ 
+ 
++def _is_valid(disk, age) -> bool:
++    """Return True when the telemetry can be trusted."""
++    if disk is None or disk < 0:
++        return False
++    if age is not None and (age < 0 or age > MAX_AGE_SECONDS):
++        return False
++    return True
++
++
+ def classify_host(host: dict) -> str:
++    """Classify a host as OK, WARN, CRITICAL or UNKNOWN."""
+     disk = host.get("free_disk_gib")
+     age = host.get("telemetry_age_seconds")
++    maintenance = bool(host.get("in_maintenance", False))
+ 
+-    if disk is None or disk < 0:
++    if not _is_valid(disk, age):
+         return "UNKNOWN"
+-    if age is not None and (age < 0 or age > MAX_AGE_SECONDS):
+-        return "UNKNOWN"
+-
+-    if disk < 10.0:
++    if maintenance:
++        return "OK"
++    if disk < CRITICAL_GIB:
+         return "CRITICAL"
+-    if disk < 25.0:
++    if disk < WARN_GIB:
+         return "WARN"
+     return "OK"

@@ -1,0 +1,3 @@
+FROM python:3.13.18-slim
+# This step fails on purpose: the module does not exist.
+RUN python -c "import not_a_real_module"

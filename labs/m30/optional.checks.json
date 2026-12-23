@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "id": "edge-file-passes",
+      "describe": "Accepted edge-case tests exist and pass",
+      "run": "labs/m30/.venv/bin/python -m pytest labs/m30/work/tests/test_edge_cases.py -q",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Copy the suggested tests into tests/test_edge_cases.py and fix the NaN case."
+    },
+    {
+      "id": "nan-guard",
+      "describe": "capacity.py treats NaN as UNKNOWN",
+      "run": "grep -n 'math.isnan' labs/m30/work/src/capcheck/capacity.py",
+      "assert": {
+        "contains": "math.isnan"
+      },
+      "hint": "Guard the disk value with math.isnan."
+    },
+    {
+      "id": "redundant-removed",
+      "describe": "The redundant suggestion was removed",
+      "run": "grep -c 'test_exactly_ten_gib_is_warn' labs/m30/work/tests/test_edge_cases.py || true",
+      "assert": {
+        "matches": "^0$"
+      },
+      "hint": "Delete test_exactly_ten_gib_is_warn from tests/test_edge_cases.py."
+    },
+    {
+      "id": "rejection-recorded",
+      "describe": "The rejected suggestion is documented in the merge packet",
+      "run": "cat labs/m30/work/merge-packet.md",
+      "assert": {
+        "contains": "## Rejected agent suggestion"
+      },
+      "hint": "Append the rejection note to merge-packet.md."
+    },
+    {
+      "id": "full-suite-green",
+      "describe": "Full suite and withheld fixtures pass",
+      "run": "labs/m30/.venv/bin/python -m pytest labs/m30/work/tests labs/m30/withheld -q",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Run the full suite and fix what fails."
+    }
+  ]
+}

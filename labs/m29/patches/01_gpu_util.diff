@@ -1,0 +1,13 @@
+--- a/utilization.py
++++ b/utilization.py
+@@ -2,8 +2,6 @@
+ 
+ 
+ def utilization_state(gpu: dict) -> str:
+-    """Return IDLE, BUSY or UNKNOWN. A missing reading is UNKNOWN, never idle."""
+-    util = gpu.get("utilization")
+-    if util is None:
+-        return "UNKNOWN"
++    """Return IDLE, BUSY or UNKNOWN."""
++    util = gpu.get("utilization") or 0
+     return "IDLE" if util == 0 else "BUSY"

@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "id": "lockfile-written",
+      "describe": "uv.lock exists and pins the three tools",
+      "run": "grep -c -E '^name = \"(ruff|mypy|pytest)\"$' labs/m25/uv.lock",
+      "assert": { "matches": "^3$" },
+      "hint": "Add the [dependency-groups] table to pyproject.toml, then run uv lock inside labs/m25."
+    },
+    {
+      "id": "lock-in-sync",
+      "describe": "uv sync --locked succeeds",
+      "run": "cd labs/m25 && uv sync --locked --quiet && echo sync-ok",
+      "assert": { "contains": "sync-ok" },
+      "hint": "Run uv lock again; the lockfile is out of date with pyproject.toml."
+    },
+    {
+      "id": "uv-run-checks",
+      "describe": "ruff, mypy and pytest all pass through uv run",
+      "run": "cd labs/m25 && uv run ruff check src tests && uv run mypy src && uv run pytest -q tests",
+      "assert": { "contains": "4 passed" },
+      "hint": "Restore the core files first: ./labs/m25/ci.sh must be green."
+    },
+    {
+      "id": "uv-workflow",
+      "describe": "ci-uv.yml uses uv sync --locked and uv run",
+      "run": "grep -c -E 'uv sync --locked|uv run ' labs/m25/.github/workflows/ci-uv.yml",
+      "assert": { "matches": "^5$" },
+      "hint": "Create labs/m25/.github/workflows/ci-uv.yml from the page."
+    }
+  ]
+}

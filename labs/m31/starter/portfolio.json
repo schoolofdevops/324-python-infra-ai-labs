@@ -1,0 +1,16 @@
+[
+  {"project": 1, "module": "m7", "name": "Fleet report", "proves": "Pure classify, summarize and render functions give the same report every time.", "command": "opsgate fleet", "checks_result": ""},
+  {"project": 2, "module": "m8", "name": "Log analyzer", "proves": "Streams rotated logs in constant memory and counts failures inside a UTC window.", "command": "opsgate logs", "checks_result": ""},
+  {"project": 3, "module": "m9", "name": "Inventory audit", "proves": "Cross-checks assets, discovery and rack policy and cites the row of each mismatch.", "command": "opsgate audit", "checks_result": ""},
+  {"project": 4, "module": "m12", "name": "Host preflight", "proves": "Host checks with timeouts, config precedence and exit codes that mean one thing.", "command": "opsgate preflight", "checks_result": ""},
+  {"project": 5, "module": "m14", "name": "Cloud cleanup", "proves": "Paginated volume inventory and a dry-run cleanup that spares keep=true.", "command": "opsgate cloud", "checks_result": ""},
+  {"project": 6, "module": "m15", "name": "Container image tool", "proves": "Builds, runs and health-checks an image, then removes what it created.", "command": "opsgate images", "checks_result": ""},
+  {"project": 7, "module": "m16", "name": "Kubernetes policy checker", "proves": "Reports every manifest violation with file, document, container and field.", "command": "opsgate k8s-policy", "checks_result": ""},
+  {"project": 8, "module": "m17", "name": "Rollout watcher", "proves": "Watches a rollout to a deadline and restarts only after a server-side dry-run.", "command": "opsgate rollout", "checks_result": ""},
+  {"project": 9, "module": "m18", "name": "Release automation", "proves": "Next version, changelog and a tag that is refused unless CI passed on that commit.", "command": "opsgate changelog", "checks_result": ""},
+  {"project": 10, "module": "m19", "name": "SLO reporter", "proves": "Two-window SLO report with error budget burn and nearest-rank p95.", "command": "opsgate slo", "checks_result": ""},
+  {"project": 11, "module": "m20", "name": "Redfish auditor", "proves": "Read-only hardware audit that flags lost redundancy and stale sensors.", "command": "opsgate redfish", "checks_result": ""},
+  {"project": 12, "module": "m21", "name": "GPU placement report", "proves": "Finds nodes with two free whole GPUs and never sums across nodes.", "command": "opsgate gpu-cap", "checks_result": ""},
+  {"project": 13, "module": "m22", "name": "Inference smoke test", "proves": "Pydantic-validated probe that catches HTTP 200 with a bad body.", "command": "opsgate smoke", "checks_result": ""},
+  {"project": 14, "module": "m31", "name": "Release readiness CLI", "proves": "Joins five kinds of evidence into READY, BLOCKED or UNKNOWN with exit codes.", "command": "opsgate release-check", "checks_result": ""}
+]

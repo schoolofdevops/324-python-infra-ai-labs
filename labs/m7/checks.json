@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "id": "m7-files-present",
+      "describe": "Fixture, untouched ~90-line starter, and refactored fleet_script.py exist",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 sh -c 'test -f labs/m7/fleet_fixtures.py && test -f labs/m7/starter/fleet_script.py && test -f labs/m7/fleet_script.py'",
+      "assert": { "exit": 0 },
+      "hint": "Keep labs/m7/starter/fleet_script.py untouched and save your refactored script at labs/m7/fleet_script.py."
+    },
+    {
+      "id": "m7-starter-reproduces-mutation",
+      "describe": "Untouched starter reproduces the two-call list-mutation failure (exit 1)",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/starter/fleet_script.py twice",
+      "assert": { "exit": 1 },
+      "hint": "Do not edit labs/m7/starter/fleet_script.py; apply your refactor in labs/m7/fleet_script.py."
+    },
+    {
+      "id": "m7-pure-contracts-and-types",
+      "describe": "classify_host, summarize_fleet, and render_report have docstrings, type hints, safe defaults, and zero stdout noise",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONPATH=labs/m7 python3 -c 'import contextlib, io, fleet_script as fs; from fleet_fixtures import FLEET_12; fns = [fs.classify_host, fs.summarize_fleet, fs.render_report]; assert all(fn.__doc__ and fn.__annotations__ for fn in fns); defs = [v for fn in fns for v in (fn.__defaults__ or ()) + tuple((fn.__kwdefaults__ or {}).values())]; assert not any(isinstance(v, (list, dict, set)) for v in defs); buf = io.StringIO();\nwith contextlib.redirect_stdout(buf):\n    st = fs.classify_host(FLEET_12[0])\n    sm = fs.summarize_fleet(FLEET_12)\n    rp = fs.render_report(sm)\nassert buf.getvalue() == \"\" and st == \"OK\" and isinstance(sm, dict) and isinstance(rp, str); print(\"PURE_CONTRACT_OK\")'",
+      "assert": { "contains": "PURE_CONTRACT_OK" },
+      "hint": "Ensure classify_host, summarize_fleet, and render_report each have a docstring, type annotations, None/immutable defaults, and use return rather than print()."
+    },
+    {
+      "id": "m7-classify-boundaries",
+      "describe": "classify_host returns canonical OK/WARN/CRITICAL/UNKNOWN across 0.0, None, -1.0, False, and custom thresholds",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONPATH=labs/m7 python3 -c 'from fleet_script import classify_host; checks = [(64.0, {}, \"OK\"), (25.0, {}, \"OK\"), (18.5, {}, \"WARN\"), (10.0, {}, \"WARN\"), (0.0, {}, \"CRITICAL\"), (None, {}, \"UNKNOWN\"), (-1.0, {}, \"UNKNOWN\"), (False, {}, \"UNKNOWN\"), (28.0, {\"warn_gib\": 30.0}, \"WARN\")]; assert all(classify_host({\"hostname\": \"gpu-host-01\", \"rack\": \"R01\", \"free_disk_gib\": v}, **kw) == exp for v, kw, exp in checks); print(\"BOUNDARIES_OK\")'",
+      "assert": { "contains": "BOUNDARIES_OK" },
+      "hint": "Check None, bool, and < 0 first (-> UNKNOWN), then < crit_gib (-> CRITICAL including 0.0), < warn_gib (-> WARN), else OK."
+    },
+    {
+      "id": "m7-fleet-rack-counts",
+      "describe": "Refactored fleet_script.py reports exact R01, R02, and R03 unhealthy counts and 0.0 GiB blocker",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/fleet_script.py",
+      "assert": {
+        "matches": "First full-disk blocker \\(0\\.0 GiB\\): gpu-host-05[\\s\\S]*R01: 3/4 unhealthy \\(WARN=1, CRITICAL=1, UNKNOWN=1\\)[\\s\\S]*R02: 2/4 unhealthy \\(WARN=0, CRITICAL=2, UNKNOWN=0\\)[\\s\\S]*R03: 2/4 unhealthy \\(WARN=1, CRITICAL=0, UNKNOWN=1\\)"
+      },
+      "hint": "Verify summarize_fleet and render_report preserve canonical per-rack counts and identify gpu-host-05 at 0.0 GiB."
+    },
+    {
+      "id": "m7-bottom-three-tiebreak",
+      "describe": "Bottom 3 valid hosts sort deterministically by (free_disk_gib, hostname) without mutating inputs",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/fleet_script.py",
+      "assert": {
+        "matches": "1\\. gpu-host-05 \\(rack=R02, free_disk_gib=0\\.0, status=CRITICAL\\)\\n\\s*2\\. app-host-02 \\(rack=R02, free_disk_gib=6\\.5, status=CRITICAL\\)\\n\\s*3\\. gpu-host-04 \\(rack=R01, free_disk_gib=6\\.5, status=CRITICAL\\)"
+      },
+      "hint": "Use sorted(rankable_entries, key=lambda item: (item['free_disk_gib'], item['hostname']))[:3] instead of .sort() and .pop()."
+    },
+    {
+      "id": "m7-twice-cli-idempotent",
+      "describe": "twice mode exits 0 with identical reports and unchanged 12-host caller input",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/fleet_script.py twice",
+      "assert": { "contains": "Idempotence check: reports_equal=True caller_unchanged=True host_count=12" },
+      "hint": "Ensure summarize_fleet never calls .sort(), .pop(), or host['status'] = ... on caller-owned objects."
+    },
+    {
+      "id": "m7-deepcopy-two-call-proof",
+      "describe": "Two consecutive programmatic pipeline calls leave a deep-copied fleet list and dicts 100% unchanged",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONPATH=labs/m7 python3 -c 'import copy; from fleet_fixtures import FLEET_12; from fleet_script import render_report, summarize_fleet; fleet = copy.deepcopy(FLEET_12); snap = copy.deepcopy(fleet); s1 = summarize_fleet(fleet); r1 = render_report(s1); s2 = summarize_fleet(fleet); r2 = render_report(s2); assert s1 == s2 and r1 == r2 and fleet == snap and all(\"status\" not in h for h in fleet); print(\"DEEPCOPY_INVARIANCE_OK\")'",
+      "assert": { "contains": "DEEPCOPY_INVARIANCE_OK" },
+      "hint": "Build new dictionaries for rankable_entries instead of adding a 'status' key to caller host dictionaries."
+    },
+    {
+      "id": "m7-empty-fleet-safe",
+      "describe": "Empty fleet reports FLEET STATUS: UNKNOWN and never claims 100% health",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/fleet_script.py empty",
+      "assert": { "contains": "FLEET STATUS: UNKNOWN (0 hosts" },
+      "hint": "Return overall_status='UNKNOWN' and healthy_pct=None when hosts is empty."
+    },
+    {
+      "id": "m7-empty-fleet-no-100",
+      "describe": "Empty fleet output omits any 100% healthy claim",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/fleet_script.py empty",
+      "assert": { "absent": "100" },
+      "hint": "Never report 100% or 100.0% healthy when 0 hosts were inspected."
+    },
+    {
+      "id": "m7-unknown-only-safe",
+      "describe": "unknown_only mode prints 'Bottom 3 hosts by free disk space: none' cleanly",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/fleet_script.py unknown_only",
+      "assert": { "contains": "Bottom 3 hosts by free disk space: none" },
+      "hint": "Exclude UNKNOWN hosts from rankable_entries and render 'none' when bottom_three is empty."
+    }
+  ]
+}

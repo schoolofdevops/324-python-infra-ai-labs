@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "id": "entry-point-declared",
+      "describe": "pyproject.toml declares the opsgate entry point",
+      "run": "grep -F 'opsgate = \"opsgate.cli:main\"' labs/m25/pyproject.toml",
+      "assert": { "exit": 0 },
+      "hint": "Add a [project.scripts] table with opsgate = \"opsgate.cli:main\" to labs/m25/pyproject.toml."
+    },
+    {
+      "id": "clean-venv-command",
+      "describe": "opsgate runs from the clean venv, away from the source folder",
+      "run": "cd /tmp && /tmp/m25-venv/bin/opsgate --free-gb 25",
+      "assert": { "contains": "OK free_gb=25" },
+      "hint": "Create /tmp/m25-venv, then pip install -e labs/m25 into it."
+    },
+    {
+      "id": "exit-codes",
+      "describe": "opsgate exits 1 below 20 GB, 0 at exactly 20 GB",
+      "run": "/tmp/m25-venv/bin/opsgate --free-gb 19 >/dev/null; a=$?; /tmp/m25-venv/bin/opsgate --free-gb 20 >/dev/null; b=$?; echo \"below=$a at=$b\"",
+      "assert": { "contains": "below=1 at=0" },
+      "hint": "The boundary line must be `free_gb < minimum`. Restore it if you left `<=` in place."
+    },
+    {
+      "id": "ruff-lint",
+      "describe": "ruff check is clean (unused variable removed)",
+      "run": "/tmp/m25-venv/bin/ruff check labs/m25/src labs/m25/tests",
+      "assert": { "contains": "All checks passed!" },
+      "hint": "Delete the unused `label = \"disk\"` line in labs/m25/src/opsgate/cli.py."
+    },
+    {
+      "id": "ruff-format",
+      "describe": "ruff format --check is clean",
+      "run": "/tmp/m25-venv/bin/ruff format --check labs/m25/src labs/m25/tests",
+      "assert": { "exit": 0 },
+      "hint": "Re-copy the file contents from the page; spacing and quotes must match the formatter."
+    },
+    {
+      "id": "mypy-optional-guarded",
+      "describe": "mypy is clean (None guarded in needs_attention)",
+      "run": "/tmp/m25-venv/bin/mypy labs/m25/src",
+      "assert": { "contains": "Success: no issues found" },
+      "hint": "Add `if free_gb is None: return True` before the comparison."
+    },
+    {
+      "id": "tests-pin-boundary",
+      "describe": "pytest passes and includes the exact-boundary test",
+      "run": "cd labs/m25 && /tmp/m25-venv/bin/pytest -q tests && grep -c 'needs_attention(20) is False' tests/test_cli.py",
+      "assert": { "contains": "4 passed" },
+      "hint": "Create labs/m25/tests/test_cli.py with the four tests from the page and make sure the code passes them."
+    },
+    {
+      "id": "ci-gate-green",
+      "describe": "the local CI gate script ends green",
+      "run": "./labs/m25/ci.sh",
+      "assert": { "contains": "CI gate: PASS" },
+      "hint": "Run ./labs/m25/ci.sh and fix the first check that fails."
+    },
+    {
+      "id": "workflow-matches-gate",
+      "describe": "ci.yml runs the same four checks as ci.sh",
+      "run": "cd labs/m25/.github/workflows && grep -c -E 'ruff check src tests|ruff format --check src tests|mypy src|pytest -q tests' ci.yml",
+      "assert": { "matches": "^4$" },
+      "hint": "ci.yml needs one run: line each for ruff check, ruff format --check, mypy and pytest."
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+# files the learner creates while following the lab page
+/pyproject.toml
+/README.md
+/ci.sh
+/.github/
+/src/
+/tests/
+/uv.lock

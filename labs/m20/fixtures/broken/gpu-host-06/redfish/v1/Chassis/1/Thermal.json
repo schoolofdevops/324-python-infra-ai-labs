@@ -1,0 +1,16 @@
+{
+  "@odata.id": "/redfish/v1/Chassis/1/Thermal",
+  "Name": "Thermal",
+  "Temperatures": [
+    {
+      "Name": "Inlet",
+      "ReadingCelsius": 22.0,
+      "Status": {
+        "Health": "OK",
+        "State": "Enabled"
+      },
+      "observed_at": "2025-01-01T12:04:30Z",
+      "captured_at": "2025-01-01T12:04:40Z"
+    }
+  ]
+}

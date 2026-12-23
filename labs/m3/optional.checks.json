@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "vendor-units-runs-clean",
+      "describe": "vendor_units.py executes cleanly with exit code 0",
+      "run": "python3 labs/m3/vendor_units.py",
+      "assert": { "exit": 0 },
+      "hint": "Check syntax and expressions in labs/m3/vendor_units.py."
+    },
+    {
+      "id": "vendor-units-1tb-gib",
+      "describe": "vendor_units.py prints 1000.00 GB vs 931.32 GiB for a 1 TB NVMe drive",
+      "run": "python3 labs/m3/vendor_units.py",
+      "assert": { "matches": "1 TB NVMe\\s*\\|\\s*1000\\.00 GB\\s*\\|\\s*931\\.32 GiB" },
+      "hint": "Divide 1_000_000_000_000 by 1000**3 for GB and by 1024**3 for GiB."
+    },
+    {
+      "id": "vendor-units-bankers-rounding",
+      "describe": "vendor_units.py demonstrates Python round-half-to-even on 2.5 and 3.5",
+      "run": "python3 labs/m3/vendor_units.py",
+      "assert": { "contains": "round(2.5) -> 2, round(3.5) -> 4" },
+      "hint": "Print round(2.5) and round(3.5) in labs/m3/vendor_units.py."
+    }
+  ]
+}

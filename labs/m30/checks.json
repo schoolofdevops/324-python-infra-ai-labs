@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "id": "fix-commit-present",
+      "describe": "The hand fix is committed in the scratch repository",
+      "run": "git -C labs/m30/work log --format=%s",
+      "assert": {
+        "contains": "fix: treat future-dated telemetry as UNKNOWN"
+      },
+      "hint": "Commit the hand fix with the message 'fix: treat future-dated telemetry as UNKNOWN' (section 'Repair the defect by hand')."
+    },
+    {
+      "id": "regression-test-passes",
+      "describe": "The regression test you wrote exists and passes",
+      "run": "labs/m30/.venv/bin/python -m pytest labs/m30/work/tests/test_regression.py -q",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Create tests/test_regression.py in labs/m30/work and make sure capacity.py rejects a negative age."
+    },
+    {
+      "id": "fix-in-source",
+      "describe": "capacity.py rejects a negative telemetry age",
+      "run": "grep -n 'telemetry_age_seconds < 0' labs/m30/work/src/capcheck/capacity.py",
+      "assert": {
+        "contains": "telemetry_age_seconds < 0"
+      },
+      "hint": "Add the 'telemetry_age_seconds < 0' guard to src/capcheck/capacity.py."
+    },
+    {
+      "id": "withheld-pass",
+      "describe": "Withheld fixtures pass against the repaired code",
+      "run": "labs/m30/.venv/bin/python -m pytest labs/m30/withheld -q",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Re-run the withheld fixtures; a failure means the repair or the revert of patch B is incomplete."
+    },
+    {
+      "id": "clean-venv-install",
+      "describe": "A clean virtual environment imports the installed package and passes the withheld fixtures",
+      "run": "labs/m30/.venv-clean/bin/python -c \"import capcheck; print('site-packages' in capcheck.__file__)\" && labs/m30/.venv-clean/bin/python -m pytest -q labs/m30/withheld",
+      "assert": {
+        "matches": "^True$"
+      },
+      "hint": "Create labs/m30/.venv-clean and pip install the work directory (not editable) into it."
+    },
+    {
+      "id": "patch-b-reverted",
+      "describe": "Patch B was reverted with git revert",
+      "run": "git -C labs/m30/work log --format=%s",
+      "assert": {
+        "contains": "Revert \"agent: optional --free-disk-gib flag\""
+      },
+      "hint": "Run git revert --no-edit HEAD right after committing patch B."
+    },
+    {
+      "id": "truthiness-bug-gone",
+      "describe": "The 'or None' truthiness bug from patch B is not in cli.py",
+      "run": "grep -c 'or None' labs/m30/work/src/capcheck/cli.py || true",
+      "assert": {
+        "matches": "^0$"
+      },
+      "hint": "The revert should restore cli.py to the version with a required --free-disk-gib flag."
+    },
+    {
+      "id": "cli-zero-is-critical",
+      "describe": "The CLI reports a real 0 as CRITICAL",
+      "run": "labs/m30/.venv/bin/capcheck --free-disk-gib 0 --age 10",
+      "assert": {
+        "contains": "CRITICAL"
+      },
+      "hint": "Install the work directory with pip install -e . inside the .venv, and make sure patch B is reverted."
+    },
+    {
+      "id": "cli-skew-is-unknown",
+      "describe": "The CLI reports a future-dated reading as UNKNOWN",
+      "run": "labs/m30/.venv/bin/capcheck --free-disk-gib 42.5 --age -5",
+      "assert": {
+        "contains": "UNKNOWN"
+      },
+      "hint": "The negative-age guard must be in capacity.py."
+    },
+    {
+      "id": "locked-tests-untouched",
+      "describe": "The baseline tests were not edited by either patch",
+      "run": "git -C labs/m30/work diff --stat $(git -C labs/m30/work rev-list --max-parents=0 HEAD) HEAD -- tests/test_capacity.py tests/test_integration.py | wc -l",
+      "assert": {
+        "matches": "^\\s*0\\s*$"
+      },
+      "hint": "Do not edit tests/test_capacity.py or tests/test_integration.py."
+    },
+    {
+      "id": "packet-sections",
+      "describe": "The merge packet has the verification log and rollback sections",
+      "run": "cat labs/m30/work/merge-packet.md",
+      "assert": {
+        "matches": "^## Verification log$"
+      },
+      "hint": "Create labs/m30/work/merge-packet.md with the sections from the page."
+    },
+    {
+      "id": "packet-rollback",
+      "describe": "The merge packet names a git revert command with a commit id",
+      "run": "cat labs/m30/work/merge-packet.md",
+      "assert": {
+        "matches": "^git revert --no-edit [0-9a-f]{7,}$"
+      },
+      "hint": "Fill the Rollback section with git revert --no-edit and the fix commit id."
+    }
+  ]
+}

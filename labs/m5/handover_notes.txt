@@ -1,0 +1,9 @@
+# Hardware Handover Notes — Racks R01 & R02
+# Expected GPU serial handover list (6 GPUs across 3 GPU hosts):
+#   GPU-7001, GPU-7002, GPU-7003, GPU-7004, GPU-7005, GPU-7006
+#
+# Rack  U-Slot  Hostname     Chassis    FreeGiB  TotalGiB  RedundantPSU  Discovered PCIe GPUs
+R01     U10     gpu-host-01  SN-9001    42.5     512.0     True          GPU-7001, GPU-7002
+R01     U14     gpu-host-02  SN-9003    19.5     512.0     True          GPU-7003, GPU-7003
+R02     U06     app-node-01  SN-9002    38.4     256.0     True          (none)
+R02     U10     gpu-host-03  SN-9004    31.0     512.0     (omitted)     GPU-7005, GPU-7009

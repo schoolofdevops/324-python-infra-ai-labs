@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "id": "optional-suite",
+      "describe": "The three negative tests pass",
+      "run": "labs/m23/.venv/bin/python -m pytest -p no:cacheprovider labs/m23/test_optional.py -q 2>&1 | tail -n 1",
+      "assert": {
+        "matches": "3 passed|2 passed, 1 skipped"
+      },
+      "hint": "Create labs/m23/safe_loader.py so each broken file raises ReadingsError with the expected message."
+    },
+    {
+      "id": "optional-inputs",
+      "describe": "The tests build a truncated file, a 0-byte YAML file and a locked file",
+      "run": "grep -c 'truncated.json' labs/m23/test_optional.py; grep -c 'write_bytes(b\"\")' labs/m23/test_optional.py; grep -c 'chmod(0o000)' labs/m23/test_optional.py",
+      "assert": {
+        "matches": "^[1-9]\\d*\\n[1-9]\\d*\\n[1-9]\\d*$"
+      },
+      "hint": "The bad_files fixture should create all three broken inputs in tmp_path."
+    },
+    {
+      "id": "full-suite",
+      "describe": "The whole suite passes together",
+      "run": "labs/m23/.venv/bin/python -m pytest -p no:cacheprovider labs/m23 -q 2>&1 | tail -n 1",
+      "assert": {
+        "matches": "17 passed|16 passed, 1 skipped"
+      },
+      "hint": "Run pytest labs/m23 and fix the first failure."
+    }
+  ]
+}

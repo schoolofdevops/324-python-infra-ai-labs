@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "id": "m14-opt-no-credentials-error",
+      "describe": "A client with no credentials raises NoCredentialsError in a clean process",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true labs/m14/.venv/bin/python labs/m14/work/fault_probe.py",
+      "assert": {
+        "contains": "NoCredentialsError  : Unable to locate credentials"
+      },
+      "hint": "Create labs/m14/work/fault_probe.py from the page and run it with env -i and the empty credential files."
+    },
+    {
+      "id": "m14-opt-endpoint-error",
+      "describe": "A dead port raises EndpointConnectionError",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true labs/m14/.venv/bin/python labs/m14/work/fault_probe.py",
+      "assert": {
+        "contains": "EndpointConnectionError : Could not connect to the endpoint URL"
+      },
+      "hint": "The second client in fault_probe.py must point at 127.0.0.1:5999 with fake keys."
+    },
+    {
+      "id": "m14-opt-cleanup-exit-2",
+      "describe": "The cleanup tool exits 2 when the endpoint is unreachable",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true CLOUD_ENDPOINT=http://127.0.0.1:5999 sh -c 'labs/m14/.venv/bin/python labs/m14/work/cloud_cleanup.py; echo \"exit=$?\"'",
+      "assert": {
+        "contains": "exit=2"
+      },
+      "hint": "Catch BotoCoreError and ClientError in main() and return 2."
+    },
+    {
+      "id": "m14-opt-prefix-report",
+      "describe": "The prefix report walks 3 pages and totals the trace prefix",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/prefix_report.py'",
+      "assert": {
+        "matches": "pages   : 3[\\s\\S]*trace   : 8 objects, 9000 bytes"
+      },
+      "hint": "Follow NextContinuationToken until IsTruncated is False; group keys by the text before the first slash."
+    },
+    {
+      "id": "m14-opt-max-pages-guard",
+      "describe": "The token loop keeps its MAX_PAGES = 50 guard",
+      "run": "grep -c '^MAX_PAGES = 50' labs/m14/work/prefix_report.py",
+      "assert": {
+        "matches": "^1"
+      },
+      "hint": "Set MAX_PAGES back to 50 after the break-it step."
+    }
+  ]
+}

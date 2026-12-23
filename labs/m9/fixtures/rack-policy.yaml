@@ -1,0 +1,9 @@
+racks:
+  R01:
+    max_hosts: 2
+    allowed_models: ["H100-Node"]
+    require_power_redundant: true
+  R02:
+    max_hosts: 8
+    allowed_models: ["CPU-Node"]
+    require_power_redundant: false

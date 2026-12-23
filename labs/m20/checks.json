@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "id": "walks-all-hosts",
+      "describe": "The audit walks all four hosts and finds defects, so it exits 1",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Run the audit from the repository root. Exit 0 means it found no defect, exit 2 means it could not read the tree. Check walk_host and the check functions in labs/m20/work/audit_redfish.py."
+    },
+    {
+      "id": "healthy-host-ok",
+      "describe": "gpu-host-01 is OK on power and on inlet temperature",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "matches": "^OK +gpu-host-01/power +2 of 2 power supplies OK[\\s\\S]*^OK +gpu-host-01/thermal"
+      },
+      "hint": "A host with two healthy supplies and a 22.0C fresh inlet reading must be OK."
+    },
+    {
+      "id": "lost-redundancy-critical",
+      "describe": "gpu-host-02 is CRITICAL: one of two power supplies is down",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "matches": "^CRITICAL +gpu-host-02/power +1 of 2 power supplies OK, redundancy lost"
+      },
+      "hint": "Count supplies whose Status.Health is OK. Fewer than MIN_HEALTHY_PSUS (2) is CRITICAL."
+    },
+    {
+      "id": "hot-inlet-warn",
+      "describe": "gpu-host-03 is WARN: inlet 35.0C is at or above 30.0C",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "matches": "^WARN +gpu-host-03/thermal +inlet 35\\.0C at or above 30\\.0C"
+      },
+      "hint": "Compare the hottest Inlet reading with INLET_WARN_C using >=."
+    },
+    {
+      "id": "stale-reading-unknown",
+      "describe": "gpu-host-04 thermal is UNKNOWN: the reading was observed 540 s ago",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "matches": "^UNKNOWN +gpu-host-04/thermal +reading is 540s old, limit is 300s"
+      },
+      "hint": "Freshness is judged on observed_at, not captured_at. In check_freshness parse reading.get(\"observed_at\")."
+    },
+    {
+      "id": "observed-not-captured",
+      "describe": "The JSON finding carries the sensor's observation time, not the capture time",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00 --format json 2>/dev/null",
+      "assert": {
+        "contains": "\"observed_at\": \"2025-01-01T11:56:00+00:00\""
+      },
+      "hint": "The finding's observed_at must be the oldest observed_at of the readings used."
+    },
+    {
+      "id": "summary-counts",
+      "describe": "The summary counts one CRITICAL, five OK, one UNKNOWN and one WARN",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00 --format json 2>/dev/null",
+      "assert": {
+        "matches": "\\\"CRITICAL\\\": 1,\\s+\\\"OK\\\": 5,\\s+\\\"UNKNOWN\\\": 1,\\s+\\\"WARN\\\": 1"
+      },
+      "hint": "Count findings by status after sorting them."
+    },
+    {
+      "id": "json-stdout-clean",
+      "describe": "With --format json stdout holds only JSON and eight findings",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00 --format json 2>/dev/null | python3 -c 'import json, sys; print(len(json.load(sys.stdin)[\"findings\"]))'",
+      "assert": {
+        "matches": "^8$"
+      },
+      "hint": "Progress lines must go to stderr, never stdout."
+    },
+    {
+      "id": "unreadable-tree-exit-2",
+      "describe": "A folder that does not exist is an input error: exit 2",
+      "run": "python3 labs/m20/work/audit_redfish.py --root labs/m20/fixtures/nowhere --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "fail() must exit 2 when the root folder is missing."
+    },
+    {
+      "id": "read-only",
+      "describe": "The script has no network, subprocess, write or reset calls",
+      "run": "grep -cE 'requests|httpx|urlopen|socket|subprocess|\\.post\\(|Reset|open\\(.*\"w\"' labs/m20/work/audit_redfish.py || true",
+      "assert": {
+        "matches": "^0$"
+      },
+      "hint": "The auditor only reads recorded files. Remove any call that writes, posts or resets."
+    }
+  ]
+}

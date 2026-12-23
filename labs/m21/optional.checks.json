@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "id": "vram-reachable",
+      "describe": "40960 MiB threshold keeps gpu-host-01",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv --min-vram-mib 40960",
+      "assert": {
+        "contains": "Eligible nodes: ['gpu-host-01']"
+      },
+      "hint": "Add --min-vram-mib and compare it to memory.free for FREE GPUs."
+    },
+    {
+      "id": "vram-unreachable",
+      "describe": "90000 MiB threshold leaves no eligible node",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv --min-vram-mib 90000",
+      "assert": {
+        "contains": "Eligible nodes: []"
+      },
+      "hint": "No GPU has 90000 MiB free, so no node can be eligible."
+    },
+    {
+      "id": "vram-exit",
+      "describe": "90000 MiB threshold exits 1",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv --min-vram-mib 90000 > /dev/null",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Return 1 when no node is eligible."
+    }
+  ]
+}

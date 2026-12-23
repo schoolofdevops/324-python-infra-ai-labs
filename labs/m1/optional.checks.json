@@ -1,0 +1,113 @@
+{
+  "module": "m1-optional",
+  "checks": [
+    {
+      "id": "opt-sample-exit-1",
+      "describe": "sample-release-evidence.json returns exit code 1 (deployment halted)",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/sample-release-evidence.json",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Run `python3 labs/m1/preview_readiness.py labs/m1/fixtures/sample-release-evidence.json` and inspect `$?`."
+    },
+    {
+      "id": "opt-sample-decision-blocked",
+      "describe": "sample-release-evidence.json sets decision to BLOCKED when blockers and unknowns coexist",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/sample-release-evidence.json",
+      "assert": {
+        "contains": "\"decision\": \"BLOCKED\""
+      },
+      "hint": "Confirmed blockers (`power_redundant=false` and invalid HTTP 200 completion body) must take precedence over `UNKNOWN`."
+    },
+    {
+      "id": "opt-sample-preserves-unknowns",
+      "describe": "sample-release-evidence.json still emits stale telemetry in unknowns alongside blockers",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/sample-release-evidence.json",
+      "assert": {
+        "contains": "gpu-host-02 (R01): stale or invalid telemetry_age_seconds=540 (max 300s)"
+      },
+      "hint": "Even when `decision` is `BLOCKED`, `unknowns` must retain `gpu-host-02`'s stale reading."
+    },
+    {
+      "id": "opt-split-gpu-blocked",
+      "describe": "split-gpu-evidence.json blocks when 2 GPUs are split 1+1 across two hosts",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/split-gpu-evidence.json",
+      "assert": {
+        "contains": "placement: zero healthy hosts with free_gpus >= 2 on a single node"
+      },
+      "hint": "Single-node placement requires `free_gpus >= 2` on one healthy host, not summed across hosts."
+    },
+    {
+      "id": "opt-stale-only-exit-1",
+      "describe": "stale-only-evidence.json returns exit code 1 when stale telemetry prevents proving readiness",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/stale-only-evidence.json",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "`UNKNOWN` must return exit code `1` so automated release pipelines stop on unverified state."
+    },
+    {
+      "id": "opt-stale-only-decision-unknown",
+      "describe": "stale-only-evidence.json reports decision UNKNOWN when zero confirmed blockers exist",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/stale-only-evidence.json",
+      "assert": {
+        "contains": "\"decision\": \"UNKNOWN\""
+      },
+      "hint": "With zero confirmed blockers and stale telemetry on the 2-GPU host, `decision` must be `UNKNOWN`."
+    },
+    {
+      "id": "opt-healthy-exit-0",
+      "describe": "healthy-release-evidence.json returns exit code 0",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/healthy-release-evidence.json",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "When all checks pass and at least one fresh, redundant host has 2 free GPUs, exit code must be 0."
+    },
+    {
+      "id": "opt-healthy-decision-ready",
+      "describe": "healthy-release-evidence.json reports decision READY with gpu-host-01 eligible",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/healthy-release-evidence.json",
+      "assert": {
+        "contains": "\"decision\": \"READY\""
+      },
+      "hint": "Inspect `labs/m1/fixtures/healthy-release-evidence.json` and `evaluate_bundle`."
+    },
+    {
+      "id": "opt-missing-file-exit-2",
+      "describe": "Missing evidence file returns exit code 2",
+      "run": "python3 labs/m1/preview_readiness.py labs/m1/fixtures/does-not-exist.json",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Unreadable or missing input files must return exit code 2 on stderr."
+    },
+    {
+      "id": "opt-malformed-json-exit-2",
+      "describe": "Truncated JSON evidence file returns exit code 2",
+      "run": "python3 -c 'import os, subprocess, sys, tempfile; f = tempfile.NamedTemporaryFile(\"w\", suffix=\".json\", delete=False); f.write(\"{\\\"hosts\\\": [\"); f.close(); r = subprocess.run([sys.executable, \"labs/m1/preview_readiness.py\", f.name], capture_output=True); os.unlink(f.name); sys.exit(0 if r.returncode == 2 else 1)'",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Malformed JSON must write an error to stderr and return exit code 2."
+    },
+    {
+      "id": "opt-bad-field-exit-2",
+      "describe": "A bundle with an unusable field (non-numeric required GPU count) returns exit code 2, not a traceback",
+      "run": "python3 -c 'import os, subprocess, sys, tempfile; f = tempfile.NamedTemporaryFile(\"w\", suffix=\".json\", delete=False); f.write(\"{\\\"hosts\\\": [], \\\"required_single_node_gpus\\\": \\\"x\\\"}\"); f.close(); r = subprocess.run([sys.executable, \"labs/m1/preview_readiness.py\", f.name], capture_output=True); os.unlink(f.name); sys.exit(0 if r.returncode == 2 and b\"Traceback\" not in r.stderr else 1)'",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "An unusable field in the evidence must write an ERROR line to stderr and return exit code 2 (unreadable evidence), never a traceback."
+    },
+    {
+      "id": "opt-usage-exit-2",
+      "describe": "Running with no evidence path returns exit code 2 (usage error)",
+      "run": "python3 labs/m1/preview_readiness.py",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "No argument is a usage error: print Usage to stderr and exit 2."
+    }
+  ]
+}

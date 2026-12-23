@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "id": "m17o-gpu-capture",
+      "describe": "The saved GPU Deployment shows the scheduling failure",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/gpu.json",
+      "assert": {
+        "contains": "PodScheduled False Unschedulable"
+      },
+      "hint": "Run Optional A: apply gpu-deployment.yaml and run the tool with --save-capture labs/m17/work/out/gpu.json."
+    },
+    {
+      "id": "m17o-gpu-reason",
+      "describe": "The scheduling message names nvidia.com/gpu",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/gpu.json",
+      "assert": {
+        "contains": "Insufficient nvidia.com/gpu"
+      },
+      "hint": "evidence() should print the PodScheduled condition message for a Pod that is not scheduled."
+    },
+    {
+      "id": "m17o-api-error",
+      "describe": "An API status error (404) is exit 2 with its own message",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/fault_cases.py",
+      "assert": {
+        "contains": "api404 rc=2 msg=error: API server answered 404 Not Found"
+      },
+      "hint": "Add except ApiException to main() and return 2."
+    },
+    {
+      "id": "m17o-connection-error",
+      "describe": "A connection error is exit 2 with its own message",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/checks_support/fault_cases.py",
+      "assert": {
+        "contains": "conn rc=2 msg=error: cannot reach the API server (MaxRetryError)"
+      },
+      "hint": "Add except urllib3.exceptions.HTTPError to main() and return 2."
+    },
+    {
+      "id": "m17o-unreachable-kubeconfig",
+      "describe": "A kubeconfig pointing at a dead port is exit 2 and says it cannot reach the server",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --kubeconfig labs/m17/work/unreachable-kubeconfig",
+      "assert": {
+        "contains": "cannot reach the API server"
+      },
+      "hint": "Create labs/m17/work/unreachable-kubeconfig with the sed command in Optional A and add except urllib3.exceptions.HTTPError to main()."
+    },
+    {
+      "id": "m17o-renamed-context",
+      "describe": "A kubeconfig without the lab context is a configuration error",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --kubeconfig labs/m17/work/renamed-kubeconfig",
+      "assert": {
+        "contains": "cannot load kubeconfig"
+      },
+      "hint": "Create labs/m17/work/renamed-kubeconfig with the sed command in Optional A."
+    },
+    {
+      "id": "m17o-stream-uses-watch",
+      "describe": "The stream copy uses Watch with a server-side timeout",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python -c 'import pathlib; t = pathlib.Path(\"labs/m17/work/rollout_watch_stream.py\").read_text(); print(\"watch=\" + str(\"Watch()\" in t) + \" timeout=\" + str(\"timeout_seconds=int(args.deadline)\" in t))'",
+      "assert": {
+        "contains": "watch=True timeout=True"
+      },
+      "hint": "Add watch_stream() to labs/m17/work/rollout_watch_stream.py as shown in Optional B."
+    },
+    {
+      "id": "m17o-stream-capture",
+      "describe": "The streamed run saved a STALLED capture",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m17/.venv/bin/python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/gpu-stream.json",
+      "assert": {
+        "contains": "state      : STALLED"
+      },
+      "hint": "Run the stream copy with --stream --save-capture labs/m17/work/out/gpu-stream.json."
+    }
+  ]
+}

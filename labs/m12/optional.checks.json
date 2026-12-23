@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "id": "live-disk-line",
+      "describe": "--live-readonly prints a disk line from this machine",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy --live-readonly 2>/dev/null",
+      "assert": {
+        "matches": "^disk +(OK|WARN|CRITICAL|UNKNOWN) +[0-9.]+ GiB free on /|^disk +UNKNOWN"
+      },
+      "hint": "Optional A: read_live_disk must run df -Pk and pass its output to check_disk."
+    },
+    {
+      "id": "live-source",
+      "describe": "The live finding names df -Pk as its source",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy --live-readonly --format json 2>/dev/null",
+      "assert": {
+        "contains": "\"source\": \"live: df -Pk\""
+      },
+      "hint": "Optional A: return \"live: df -Pk\" as the source."
+    },
+    {
+      "id": "live-uname-stderr",
+      "describe": "uname -a goes to stderr, not stdout",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy --live-readonly --format json 2>/dev/null | python3 -m json.tool",
+      "assert": {
+        "absent": "uname:"
+      },
+      "hint": "Optional A: print the uname line with file=sys.stderr."
+    },
+    {
+      "id": "lock-refuses",
+      "describe": "A second run exits 2 while the first holds the lock",
+      "run": "python3 labs/m12/opsgate_preflight.py --lock-file labs/m12/run/check.lock run-tool --timeout 10 sleep 3 & sleep 1; python3 labs/m12/opsgate_preflight.py --lock-file labs/m12/run/check.lock check --from-capture labs/m12/fixtures/healthy; code=$?; wait; exit $code",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Optional B: take_lock must use LOCK_NB so a second run fails at once."
+    },
+    {
+      "id": "lock-message",
+      "describe": "The refusal names the lock file",
+      "run": "python3 labs/m12/opsgate_preflight.py --lock-file labs/m12/run/check.lock run-tool --timeout 10 sleep 3 & sleep 1; python3 labs/m12/opsgate_preflight.py --lock-file labs/m12/run/check.lock check --from-capture labs/m12/fixtures/healthy; wait",
+      "assert": {
+        "contains": "another run holds labs/m12/run/check.lock"
+      },
+      "hint": "Optional B: the ToolError message should name the lock file."
+    },
+    {
+      "id": "lock-released",
+      "describe": "The lock is free again once the first run ends",
+      "run": "python3 labs/m12/opsgate_preflight.py --lock-file labs/m12/run/check.lock check --from-capture labs/m12/fixtures/healthy",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Optional B: do not delete or re-create the lock; flock frees it when the process exits."
+    },
+    {
+      "id": "wrapper-runs",
+      "describe": "run_preflight.sh runs the preflight and exits 0",
+      "run": "sh labs/m12/schedule/run_preflight.sh",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Optional B: create labs/m12/schedule/run_preflight.sh as shown."
+    },
+    {
+      "id": "wrapper-logs-exit",
+      "describe": "The wrapper writes an exit= line to the log",
+      "run": "sh labs/m12/schedule/run_preflight.sh; tail -n 1 labs/m12/run/preflight.log",
+      "assert": {
+        "matches": "Z exit=0$"
+      },
+      "hint": "Optional B: append the exit code to labs/m12/run/preflight.log."
+    },
+    {
+      "id": "cron-line",
+      "describe": "The cron file has five time fields and a command",
+      "run": "awk '!/^#/ && NF {print NF}' labs/m12/schedule/preflight.cron",
+      "assert": {
+        "matches": "^6$"
+      },
+      "hint": "Optional B: one uncommented line with five time fields and one command."
+    },
+    {
+      "id": "timer-unit",
+      "describe": "The timer names its service and a schedule",
+      "run": "grep -E '^(OnCalendar|Unit)=' labs/m12/schedule/opsgate-preflight.timer",
+      "assert": {
+        "contains": "Unit=opsgate-preflight.service"
+      },
+      "hint": "Optional B: the timer's Unit= must match the service file name."
+    }
+  ]
+}

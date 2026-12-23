@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "id": "m8-opt-gzip-streamed",
+      "describe": "The compressed archive is streamed with the plain logs",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/stream_logs_optional.py",
+      "assert": {
+        "matches": "files scanned    : 4\\nlines read       : 18\\nerrors in window : 6"
+      },
+      "hint": "Open .gz paths with gzip.open(path, mode=\"rt\", encoding=\"utf-8\") and add *.log.gz to the glob."
+    },
+    {
+      "id": "m8-opt-clock-skew",
+      "describe": "The record stamped after collection time is flagged",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/stream_logs_optional.py",
+      "assert": {
+        "contains": "CLOCK_SKEW       : 1 ['gateway-3.log:4']"
+      },
+      "hint": "Flag a line when event_utc > COLLECTED_AT + MAX_SKEW."
+    },
+    {
+      "id": "m8-opt-max-lag",
+      "describe": "The largest collection lag is reported in seconds",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 labs/m8/work/stream_logs_optional.py",
+      "assert": {
+        "contains": "max lag seconds  : 2220"
+      },
+      "hint": "Compute (COLLECTED_AT - event_utc).total_seconds() for lines that are not skewed and keep the largest."
+    },
+    {
+      "id": "m8-opt-core-result-kept",
+      "describe": "The optional work writes its own summary and leaves the core summary alone",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 python3 -c 'import json; a = json.load(open(\"labs/m8/work/out/summary.json\")); b = json.load(open(\"labs/m8/work/out/summary_optional.json\")); print(\"core=%d optional=%d\" % (a[\"errors_in_window\"], b[\"errors_in_window\"]))'",
+      "assert": {
+        "contains": "core=5 optional=6"
+      },
+      "hint": "Point the optional script at logs_optional and out/summary_optional.json."
+    }
+  ]
+}

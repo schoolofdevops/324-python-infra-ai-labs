@@ -1,0 +1,8 @@
+{
+  "gpu-host-01": ["GPU-1111", "GPU-2222"],
+  "gpu-host-02": ["GPU-3333", "GPU-4444"],
+  "gpu-host-03": ["GPU-8888", "GPU-9999"],
+  "app-node-01": ["GPU-5555"],
+  "app-node-02": ["GPU-6666"],
+  "app-node-03": ["GPU-7777"]
+}

@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "id": "tests-pass",
+      "describe": "All tests in labs/m31/work/tests pass (adapters, decision, markdown report)",
+      "run": "labs/m31/.venv/bin/python -m pytest -q labs/m31/work/tests",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Run pytest on labs/m31/work/tests and read the first failure. The decision tests need src/opsgate/decision.py; the report tests need the fixed markdown_report.py."
+    },
+    {
+      "id": "s1-healthy",
+      "describe": "s1-healthy gives READY and exit 0",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s1-healthy.json --format json; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"decision\": \"READY\"[\\s\\S]*exit=0"
+      },
+      "hint": "s1 has two free whole GPUs on one healthy node and a valid endpoint. Check eligibility in evaluate_release."
+    },
+    {
+      "id": "s2-split-gpus",
+      "describe": "s2-split-gpus gives BLOCKED and exit 1",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s2-split-gpus.json --format json; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"decision\": \"BLOCKED\"[\\s\\S]*exit=1"
+      },
+      "hint": "s2 has one free GPU on each of two nodes. GPUs are never summed across nodes."
+    },
+    {
+      "id": "s3-stale-reading",
+      "describe": "s3-stale-reading gives UNKNOWN and exit 1",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s3-stale-reading.json --format json; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"decision\": \"UNKNOWN\"[\\s\\S]*exit=1"
+      },
+      "hint": "s3 has no confirmed blocker. A stale reading is UNKNOWN, not BLOCKED."
+    },
+    {
+      "id": "s4-invalid-200",
+      "describe": "s4-invalid-200 gives BLOCKED and exit 1",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s4-invalid-200.json --format json; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"decision\": \"BLOCKED\"[\\s\\S]*exit=1"
+      },
+      "hint": "s4 is HTTP 200 with an invalid body. The adapter reports CRITICAL; the decision must be BLOCKED."
+    },
+    {
+      "id": "s5-blocker-plus-gap",
+      "describe": "s5-blocker-plus-gap gives BLOCKED and exit 1",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s5-blocker-plus-gap.json --format json; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"decision\": \"BLOCKED\"[\\s\\S]*exit=1"
+      },
+      "hint": "s5 has a blocker and an unknown. BLOCKED must win over UNKNOWN."
+    },
+    {
+      "id": "s5-keeps-unknowns",
+      "describe": "s5 stays BLOCKED and the unknowns list is still filled",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s5-blocker-plus-gap.json --format json; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"unknowns\": \\[\\s*\\{"
+      },
+      "hint": "The unknowns list must not be dropped when the decision is BLOCKED."
+    },
+    {
+      "id": "unreadable-evidence-exit-2",
+      "describe": "A missing evidence file exits 2, never 0 or 1",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/nope.json 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "contains": "exit=2"
+      },
+      "hint": "Catch EvidenceError in cli.main and return 2."
+    },
+    {
+      "id": "json-stdout-only",
+      "describe": "--format json prints only JSON on stdout",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s5-blocker-plus-gap.json --format json 2>/dev/null | labs/m31/.venv/bin/python -m json.tool > /dev/null; echo \"json=$?\"",
+      "assert": {
+        "contains": "json=0"
+      },
+      "hint": "Diagnostics belong on stderr. Print nothing but the JSON document on stdout."
+    },
+    {
+      "id": "edge-age-300-fresh",
+      "describe": "withheld fixture edge-age-300-fresh gives READY and exit 0",
+      "run": "PATH=\"labs/m31/.venv/bin:$PATH\" sh labs/m31/work/run_scenarios.sh labs/m31/fixtures/withheld | grep \"edge-age-300-fresh\"",
+      "assert": {
+        "matches": "edge-age-300-fresh\\s+READY\\s+exit=0"
+      },
+      "hint": "Check evaluate_release and the adapters against the edge case named in the lab."
+    },
+    {
+      "id": "edge-age-301-stale",
+      "describe": "withheld fixture edge-age-301-stale gives UNKNOWN and exit 1",
+      "run": "PATH=\"labs/m31/.venv/bin:$PATH\" sh labs/m31/work/run_scenarios.sh labs/m31/fixtures/withheld | grep \"edge-age-301-stale\"",
+      "assert": {
+        "matches": "edge-age-301-stale\\s+UNKNOWN\\s+exit=1"
+      },
+      "hint": "Check evaluate_release and the adapters against the edge case named in the lab."
+    },
+    {
+      "id": "edge-zero-free-gpus",
+      "describe": "withheld fixture edge-zero-free-gpus gives BLOCKED and exit 1",
+      "run": "PATH=\"labs/m31/.venv/bin:$PATH\" sh labs/m31/work/run_scenarios.sh labs/m31/fixtures/withheld | grep \"edge-zero-free-gpus\"",
+      "assert": {
+        "matches": "edge-zero-free-gpus\\s+BLOCKED\\s+exit=1"
+      },
+      "hint": "Check evaluate_release and the adapters against the edge case named in the lab."
+    },
+    {
+      "id": "edge-missing-inference",
+      "describe": "withheld fixture edge-missing-inference gives no report and exit 2",
+      "run": "PATH=\"labs/m31/.venv/bin:$PATH\" sh labs/m31/work/run_scenarios.sh labs/m31/fixtures/withheld | grep \"edge-missing-inference\"",
+      "assert": {
+        "matches": "edge-missing-inference\\s+\\(no report\\)\\s+exit=2"
+      },
+      "hint": "Check evaluate_release and the adapters against the edge case named in the lab."
+    },
+    {
+      "id": "markdown-keeps-unknowns",
+      "describe": "The Markdown report for s5 lists both Blockers and Unknowns",
+      "run": "labs/m31/.venv/bin/opsgate release-check --evidence labs/m31/fixtures/s5-blocker-plus-gap.json --format markdown",
+      "assert": {
+        "matches": "## Blockers[\\s\\S]*## Unknowns"
+      },
+      "hint": "Fix markdown_report.py so the Unknowns section does not depend on the decision."
+    },
+    {
+      "id": "protected-files-unchanged",
+      "describe": "The files the agent must not touch still match the recorded checksums",
+      "run": "shasum -a 256 -c labs/m31/work/.protected.sha",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Do not edit decision.py, adapters.py, cli.py or the tests after recording the checksums."
+    },
+    {
+      "id": "ruff-clean",
+      "describe": "ruff check and format check pass",
+      "run": "labs/m31/.venv/bin/ruff check labs/m31/work/src labs/m31/work/tests && labs/m31/.venv/bin/ruff format --check labs/m31/work/src labs/m31/work/tests",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Run ruff format on the files, then ruff check."
+    },
+    {
+      "id": "mypy-clean",
+      "describe": "mypy reports no issues",
+      "run": "labs/m31/.venv/bin/mypy labs/m31/work/src",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Add the missing annotation named in the mypy message."
+    }
+  ]
+}

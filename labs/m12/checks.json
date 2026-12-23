@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "id": "tool-created",
+      "describe": "Your opsgate_preflight.py exists and lists the run-tool and check subcommands",
+      "run": "python3 labs/m12/opsgate_preflight.py --help",
+      "assert": {
+        "contains": "check"
+      },
+      "hint": "Create labs/m12/opsgate_preflight.py as in Part 1 and add the check subcommand in Part 2."
+    },
+    {
+      "id": "healthy-exit-0",
+      "describe": "A healthy capture exits 0",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Part 2: run_check must return EXIT_OK only when every finding is OK."
+    },
+    {
+      "id": "healthy-text",
+      "describe": "Text mode prints the three findings and an overall result",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy 2>/dev/null",
+      "assert": {
+        "matches": "^result: OK$"
+      },
+      "hint": "Part 2: render_text must end with a result: line."
+    },
+    {
+      "id": "degraded-exit-1",
+      "describe": "A degraded capture exits 1",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/degraded",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Part 2: any status other than OK must make run_check return EXIT_FAILED."
+    },
+    {
+      "id": "degraded-json",
+      "describe": "JSON mode reports the worst status",
+      "run": "python3 labs/m12/opsgate_preflight.py check --format json --from-capture labs/m12/fixtures/degraded 2>/dev/null",
+      "assert": {
+        "contains": "\"result\": \"CRITICAL\""
+      },
+      "hint": "Part 2: overall() must rank CRITICAL above WARN."
+    },
+    {
+      "id": "json-stdout-clean",
+      "describe": "stdout holds nothing but JSON in json mode",
+      "run": "python3 labs/m12/opsgate_preflight.py check --format json --from-capture labs/m12/fixtures/healthy 2>/dev/null | python3 -m json.tool",
+      "assert": {
+        "contains": "\"resource\": \"memory\""
+      },
+      "hint": "Part 2: send progress lines to stderr, not stdout."
+    },
+    {
+      "id": "missing-binary-exit-2",
+      "describe": "A missing binary exits 2",
+      "run": "python3 labs/m12/opsgate_preflight.py run-tool nonexistent-bmc-tool",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Part 1: catch FileNotFoundError in run_tool and return EXIT_ERROR."
+    },
+    {
+      "id": "missing-binary-message",
+      "describe": "The missing binary is named on stderr",
+      "run": "python3 labs/m12/opsgate_preflight.py run-tool nonexistent-bmc-tool",
+      "assert": {
+        "contains": "nonexistent-bmc-tool: command not found"
+      },
+      "hint": "Part 1: the ToolError message should name the command."
+    },
+    {
+      "id": "hung-exit-2",
+      "describe": "A hung command exits 2 after the timeout",
+      "run": "python3 labs/m12/opsgate_preflight.py run-tool --timeout 1.0 sleep 5",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Part 1: catch subprocess.TimeoutExpired and pass timeout= to subprocess.run."
+    },
+    {
+      "id": "hung-message",
+      "describe": "The timeout message says no answer",
+      "run": "python3 labs/m12/opsgate_preflight.py run-tool --timeout 1.0 sleep 5",
+      "assert": {
+        "contains": "no answer after 1.0 s"
+      },
+      "hint": "Part 1: the TimeoutExpired handler should report the timeout."
+    },
+    {
+      "id": "no-shell",
+      "describe": "A command string is not run through a shell",
+      "run": "python3 labs/m12/opsgate_preflight.py run-tool \"echo safe; echo injected\"",
+      "assert": {
+        "absent": "injected\n"
+      },
+      "hint": "Part 1: pass the argument list to subprocess.run and never set shell=True."
+    },
+    {
+      "id": "missing-capture-exit-2",
+      "describe": "An unreadable capture folder exits 2",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/absent",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Part 2: read_capture must turn OSError into ToolError."
+    },
+    {
+      "id": "usage-exit-2",
+      "describe": "Leaving out --from-capture is a usage error (exit 2)",
+      "run": "python3 labs/m12/opsgate_preflight.py check",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Part 2: --from-capture must be required."
+    },
+    {
+      "id": "config-file",
+      "describe": "preflight.ini sets min_memory_mib",
+      "run": "cat labs/m12/preflight.ini",
+      "assert": {
+        "matches": "^min_memory_mib *= *24576$"
+      },
+      "hint": "Part 3: create labs/m12/preflight.ini with min_memory_mib = 24576."
+    },
+    {
+      "id": "config-beats-default",
+      "describe": "The config file beats the default",
+      "run": "python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy --config labs/m12/preflight.ini",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Part 3: resolve_min_memory must read the config file when no flag or variable is set."
+    },
+    {
+      "id": "env-beats-config",
+      "describe": "The environment variable beats the config file",
+      "run": "OPSGATE_MIN_MEMORY_MIB=8192 python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy --config labs/m12/preflight.ini",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Part 3: check the environment variable before the config file."
+    },
+    {
+      "id": "flag-beats-env",
+      "describe": "The command-line flag beats the environment variable",
+      "run": "OPSGATE_MIN_MEMORY_MIB=8192 python3 labs/m12/opsgate_preflight.py check --from-capture labs/m12/fixtures/healthy --config labs/m12/preflight.ini --min-memory-mib 32768",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Part 3: a flag value must win over everything else."
+    }
+  ]
+}

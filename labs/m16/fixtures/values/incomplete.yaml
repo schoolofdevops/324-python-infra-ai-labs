@@ -1,0 +1,6 @@
+namespace: support-llm
+replicas: 1
+image_repo: registry.example.com/support-llm/vllm
+image_tag: 0.6.3
+cpu_limit: 4
+gpu_count: 1

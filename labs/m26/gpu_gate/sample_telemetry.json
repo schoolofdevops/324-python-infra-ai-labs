@@ -1,0 +1,8 @@
+{
+  "devices": [
+    {"id": "GPU-0003", "memory_free_mib": 16383, "observed_at": "2026-12-23T11:59:50+00:00"},
+    {"id": "GPU-0001", "memory_free_mib": 20480, "observed_at": "2026-12-23T11:59:30+00:00"},
+    {"id": "GPU-0004", "memory_free_mib": 8192, "observed_at": "2026-12-23T11:58:00+00:00"},
+    {"id": "GPU-0002", "memory_free_mib": 16384, "observed_at": "2026-12-23T11:55:00+00:00"}
+  ]
+}

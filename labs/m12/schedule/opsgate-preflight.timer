@@ -1,0 +1,10 @@
+[Unit]
+Description=Run opsgate preflight every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+Unit=opsgate-preflight.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+--- a/placement.py
++++ b/placement.py
+@@ -2,5 +2,5 @@
+ 
+ 
+ def can_place(nodes: list, gpus_needed: int = 2) -> bool:
+-    """True only when ONE node has enough free whole GPUs."""
+-    return any(node["free_gpus"] >= gpus_needed for node in nodes)
++    """True when the fleet has enough free whole GPUs."""
++    return sum(node["free_gpus"] for node in nodes) >= gpus_needed

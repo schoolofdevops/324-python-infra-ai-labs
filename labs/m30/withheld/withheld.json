@@ -1,0 +1,16 @@
+{
+  "capacity": [
+    {"name": "future-clock-skew", "free_disk_gib": 42.5, "age": -5, "expected": "UNKNOWN"},
+    {"name": "negative-disk", "free_disk_gib": -10.0, "age": 45, "expected": "UNKNOWN"},
+    {"name": "missing-disk", "free_disk_gib": null, "age": 45, "expected": "UNKNOWN"},
+    {"name": "zero-disk-is-data", "free_disk_gib": 0.0, "age": 45, "expected": "CRITICAL"},
+    {"name": "age-300-is-fresh", "free_disk_gib": 42.5, "age": 300, "expected": "OK"},
+    {"name": "age-301-is-stale", "free_disk_gib": 42.5, "age": 301, "expected": "UNKNOWN"},
+    {"name": "age-zero-is-fresh", "free_disk_gib": 30.0, "age": 0, "expected": "OK"}
+  ],
+  "cli": [
+    {"name": "cli-zero-disk", "args": ["--free-disk-gib", "0", "--age", "10"], "exit": 1, "stdout": "CRITICAL"},
+    {"name": "cli-healthy", "args": ["--free-disk-gib", "42.5", "--age", "45"], "exit": 0, "stdout": "OK"},
+    {"name": "cli-future-skew", "args": ["--free-disk-gib", "42.5", "--age", "-5"], "exit": 1, "stdout": "UNKNOWN"}
+  ]
+}

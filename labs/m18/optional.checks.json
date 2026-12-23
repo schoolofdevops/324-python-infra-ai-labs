@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "id": "m18-opt-paged-tool-follows-link",
+      "describe": "The paged copy of the tool exists and reads the Link header",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'grep -c \"response.links\" labs/m18/work/release_tool_paged.py; grep -c \"Retry-After\" labs/m18/work/release_tool_paged.py'",
+      "assert": {
+        "matches": "^[1-9][0-9]*\\n[1-9][0-9]*$"
+      },
+      "hint": "Create labs/m18/work/release_tool_paged.py from the working tool and replace fetch_check_runs with the paged version from the Optional section."
+    },
+    {
+      "id": "m18-opt-paged-tool-waits-and-tags",
+      "describe": "The paged tool follows the next page, waits on a 429 and plans the tag",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'tmp=$(mktemp -d); M18_WORK=$tmp bash labs/m18/make_sample_repo.sh >/dev/null; labs/m18/.venv/bin/python labs/m18/mock_ci.py --fixture $tmp/ci-fixture.json >/dev/null 2>&1 & pid=$!; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8718/ && break; sleep 0.25; done; PT=\"labs/m18/.venv/bin/python labs/m18/work/release_tool_paged.py --repo $tmp/sample-repo\"; $PT release --ref HEAD~1 2>&1; echo \"exit=$?\"; kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf \"${tmp:?}\"'",
+      "assert": {
+        "matches": "rate limited, waiting 1s[\\s\\S]*\\(2 runs returned\\)[\\s\\S]*action   : TAG[\\s\\S]*exit=0"
+      },
+      "hint": "Follow response.links['next'] until it is gone, and sleep for Retry-After seconds when the status is 429."
+    },
+    {
+      "id": "m18-opt-tag-restored",
+      "describe": "After the optional sections the release tag is back on the green commit",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 LAB_TOKEN=lab-not-a-real-token PYTHONDONTWRITEBYTECODE=1 bash -c 'a=$(git -C labs/m18/work/sample-repo rev-parse v2.0.0^{commit}); b=$(git -C labs/m18/work/sample-repo rev-parse HEAD~1); [ -n \"$a\" ] && [ \"$a\" = \"$b\" ] && echo tag_on_green'",
+      "assert": {
+        "contains": "tag_on_green"
+      },
+      "hint": "Put the tag back with: git -C labs/m18/work/sample-repo tag -f v2.0.0 HEAD~1"
+    }
+  ]
+}

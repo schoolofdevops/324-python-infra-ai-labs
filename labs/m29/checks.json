@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "id": "venv-pinned",
+      "describe": "The lab environment has the pinned library versions",
+      "run": "labs/m29/.venv/bin/python -c \"import pytest, httpx, pydantic; print(pytest.__version__, httpx.__version__, pydantic.__version__)\"",
+      "assert": {
+        "contains": "9.2.0 0.29.0 2.14.4"
+      },
+      "hint": "Create the virtual environment and install labs/m29/requirements.txt (Part A)."
+    },
+    {
+      "id": "review-tests-exist",
+      "describe": "The four core review test files exist",
+      "run": "ls labs/m29/review/test_review_gpu_util.py labs/m29/review/test_review_node_sum.py labs/m29/review/test_review_bool_flag.py labs/m29/review/test_review_timeout.py",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Create the four test_review_*.py files in labs/m29/review/ (Part B)."
+    },
+    {
+      "id": "review-tests-pass-on-fixed-code",
+      "describe": "Your four review files and the agent's own tests all pass on the fixed candidate",
+      "run": "labs/m29/.venv/bin/python -m pytest labs/m29/candidate labs/m29/review/test_review_gpu_util.py labs/m29/review/test_review_node_sum.py labs/m29/review/test_review_bool_flag.py labs/m29/review/test_review_timeout.py",
+      "assert": {
+        "matches": "^17 passed"
+      },
+      "hint": "Fix each candidate file as shown in Part B, then run all the tests together."
+    },
+    {
+      "id": "review-tests-catch-the-agent-code",
+      "describe": "The same four review files fail on the agent's original code",
+      "run": "labs/m29/.venv/bin/python -m pytest -o pythonpath=supplied labs/m29/review/test_review_gpu_util.py labs/m29/review/test_review_node_sum.py labs/m29/review/test_review_bool_flag.py labs/m29/review/test_review_timeout.py",
+      "assert": {
+        "contains": "5 failed"
+      },
+      "hint": "Each review test must fail against labs/m29/supplied. If fewer than 5 fail, a test is too weak."
+    },
+    {
+      "id": "gpu-none-is-unknown",
+      "describe": "A missing GPU reading is UNKNOWN in the fixed code",
+      "run": "cd labs/m29/candidate && ../.venv/bin/python -c \"from utilization import utilization_state as u; print(u({}), u({'utilization': None}), u({'utilization': 0}))\"",
+      "assert": {
+        "contains": "UNKNOWN UNKNOWN IDLE"
+      },
+      "hint": "Restore the None check in candidate/utilization.py."
+    },
+    {
+      "id": "placement-single-node",
+      "describe": "Two nodes with one free GPU each do not fit a 2-GPU job",
+      "run": "cd labs/m29/candidate && ../.venv/bin/python -c \"from placement import can_place as c; print(c([{'free_gpus': 1}, {'free_gpus': 1}], 2), c([{'free_gpus': 2}], 2))\"",
+      "assert": {
+        "contains": "False True"
+      },
+      "hint": "can_place must test one node at a time, not the sum."
+    },
+    {
+      "id": "flag-text-false",
+      "describe": "The text false turns a flag off and a missing flag is off",
+      "run": "cd labs/m29/candidate && ../.venv/bin/python -c \"from config import is_enabled as e; print(e({'enabled': 'false'}), e({}), e({'enabled': 'true'}))\"",
+      "assert": {
+        "contains": "False False True"
+      },
+      "hint": "Compare the lower-cased text with 'true' instead of calling bool()."
+    },
+    {
+      "id": "timeout-exit-2",
+      "describe": "A timeout is reported as exit code 2, never 0",
+      "run": "cd labs/m29/candidate && ../.venv/bin/python -c \"import httpx; from health import check_health as h\ndef boom(r): raise httpx.ReadTimeout('t', request=r)\nprint(h(httpx.Client(transport=httpx.MockTransport(boom), base_url='http://gpu-host-01.test')))\"",
+      "assert": {
+        "matches": "^2$"
+      },
+      "hint": "Catch httpx.TransportError and return 2."
+    },
+    {
+      "id": "verdicts-core",
+      "describe": "VERDICTS.md records a REJECT or REVISE verdict for patches 01 to 04",
+      "run": "grep -cE '^\\| 0[1-4] .*\\| (REJECT|REVISE) \\|' labs/m29/review/VERDICTS.md",
+      "assert": {
+        "matches": "^4$"
+      },
+      "hint": "Add one table row per patch, numbered 01 to 04, with REJECT or REVISE."
+    }
+  ]
+}

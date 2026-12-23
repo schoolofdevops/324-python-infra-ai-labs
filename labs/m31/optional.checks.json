@@ -1,0 +1,85 @@
+{
+  "checks": [
+    {
+      "id": "ci-workflow-valid",
+      "describe": "ci.yml is valid YAML with seven steps",
+      "run": "labs/m31/.venv/bin/python -c \"import yaml; w = yaml.safe_load(open('labs/m31/work/.github/workflows/ci.yml')); print(w['name'], len(w['jobs']['checks']['steps']))\"",
+      "assert": {
+        "matches": "^ci 7$"
+      },
+      "hint": "Create labs/m31/work/.github/workflows/ci.yml exactly as the lab shows."
+    },
+    {
+      "id": "ci-runs-pytest",
+      "describe": "The workflow runs pytest",
+      "run": "grep -c 'pytest -q' labs/m31/work/.github/workflows/ci.yml",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Add a Tests step that runs pytest -q."
+    },
+    {
+      "id": "ci-gate-local",
+      "describe": "The four CI checks pass inside the standalone project",
+      "run": "cd labs/m31/work && ../.venv/bin/ruff check src tests && ../.venv/bin/ruff format --check src tests && ../.venv/bin/mypy src && ../.venv/bin/pytest -q",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Copy labs/m31/fixtures into labs/m31/work/fixtures so the tests run from the project folder."
+    },
+    {
+      "id": "runbook-revert",
+      "describe": "RUNBOOK.md carries the git revert procedure",
+      "run": "grep -c 'git revert' labs/m31/work/RUNBOOK.md",
+      "assert": {
+        "matches": "^[1-9]"
+      },
+      "hint": "Add the Revert a bad change section to RUNBOOK.md."
+    },
+    {
+      "id": "walkthrough-rubric",
+      "describe": "WALKTHROUGH.md scores all five rubric areas",
+      "run": "grep -cE '^\\| (Correctness|Tests|Failure handling|Agent review|Explanation) ' labs/m31/work/WALKTHROUGH.md",
+      "assert": {
+        "matches": "^5$"
+      },
+      "hint": "Add one row per rubric area to the self-score table."
+    },
+    {
+      "id": "index-has-14-rows",
+      "describe": "The README index lists all 14 projects",
+      "run": "grep -c '^| [0-9]* | .* | `opsgate ' labs/m31/work/README.md",
+      "assert": {
+        "matches": "^14$"
+      },
+      "hint": "Run portfolio_index.py against portfolio.json and README.md."
+    },
+    {
+      "id": "index-single-block",
+      "describe": "The index block appears once, so a second run replaces it",
+      "run": "grep -c 'portfolio:start' labs/m31/work/README.md",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "The script must replace the block between the markers, not append another."
+    },
+    {
+      "id": "index-records-project-14",
+      "describe": "Project 14 shows a recorded result",
+      "run": "grep '^| 14 ' labs/m31/work/README.md | grep -vc 'not recorded yet'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Set checks_result for project 14 in portfolio.json and run the script again."
+    },
+    {
+      "id": "index-script-reports",
+      "describe": "portfolio_index.py reports 14 projects",
+      "run": "labs/m31/.venv/bin/python labs/m31/work/portfolio_index.py --data labs/m31/work/portfolio.json --readme labs/m31/work/README.md",
+      "assert": {
+        "contains": "wrote 14 projects"
+      },
+      "hint": "The script prints how many projects it wrote."
+    }
+  ]
+}

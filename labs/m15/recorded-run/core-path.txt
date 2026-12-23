@@ -1,0 +1,112 @@
+# Recorded output of the m15 lab, captured from a real run. SHAs, image IDs, container IDs and probe counts differ on every machine.
+# Python 3.13.7, Docker Engine 29.5.2, docker 7.2.0, httpx 0.29.0.
+
+$ docker version --format '{{.Server.Version}}'
+$ docker pull -q python:3.13.18-slim
+29.5.2
+docker.io/library/python:3.13.18-slim
+
+$ python3 -m venv labs/m15/.venv
+$ source labs/m15/.venv/bin/activate
+$ pip install -q --disable-pip-version-check -r labs/m15/requirements.txt
+(no output)
+
+$ cp -r labs/m15/starter labs/m15/work
+$ git -C labs/m15/work/service init -q
+$ git -C labs/m15/work/service config user.name "Lab Learner"
+$ git -C labs/m15/work/service config user.email "learner@example.invalid"
+$ git -C labs/m15/work/service add Dockerfile app.py .dockerignore
+(no output)
+
+$ python3 labs/m15/work/image_tool.py ls
+images (opsgate-m15-web): 0
+containers (label opsgate.lab=m15): 0
+
+$ DOCKER_HOST=unix:///tmp/opsgate-m15-no-daemon.sock python3 labs/m15/work/image_tool.py ls 2>&1 | tail -n 1
+docker.errors.DockerException: Error while fetching server API version: ('Connection aborted.', FileNotFoundError(2, 'No such file or directory'))
+
+$ DOCKER_HOST=unix:///tmp/opsgate-m15-no-daemon.sock python3 labs/m15/work/image_tool.py ls
+$ echo "exit code: $?"
+docker error: Error while fetching server API version: ('Connection aborted.', FileNotFoundError(2, 'No such file or directory'))
+exit code: 2
+
+$ python3 labs/m15/work/image_tool.py build
+$ echo "exit code: $?"
+error: no Git commit found in labs/m15/work/service (fatal: Needed a single revision). Commit first, or pass --sha.
+exit code: 2
+
+$ git -C labs/m15/work/service commit -q -m "service v1"
+$ git -C labs/m15/work/service log --oneline
+ab98fab service v1
+
+$ python3 labs/m15/work/image_tool.py build
+Step 1/10 : FROM python:3.13.18-slim
+Step 2/10 : ARG APP_VERSION=unset
+Step 3/10 : ENV APP_VERSION=$APP_VERSION PYTHONUNBUFFERED=1
+Step 4/10 : WORKDIR /app
+Step 5/10 : COPY app.py .
+Step 6/10 : EXPOSE 8000
+Step 7/10 : USER nobody
+Step 8/10 : CMD ["python", "app.py"]
+Step 9/10 : LABEL opsgate.lab=m15
+Step 10/10 : LABEL opsgate.sha=ab98fab
+built opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+
+$ python3 labs/m15/work/image_tool.py build | tail -n 1
+$ python3 labs/m15/work/image_tool.py ls
+built opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+images (opsgate-m15-web): 1
+  opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+containers (label opsgate.lab=m15): 0
+
+$ git -C labs/m15/work/service commit -q -a -m "service v2: new greeting"
+(no output)
+
+$ python3 labs/m15/work/image_tool.py build | tail -n 1
+$ python3 labs/m15/work/image_tool.py ls
+built opsgate-m15-web:1.0.0-1e7fd81  sha256:c998038f3532
+images (opsgate-m15-web): 2
+  opsgate-m15-web:1.0.0-1e7fd81  sha256:c998038f3532
+  opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+containers (label opsgate.lab=m15): 0
+
+$ python3 labs/m15/work/image_tool.py run-check --start-delay 6 --deadline 3
+$ echo "exit code: $?"
+running opsgate-m15-web:1.0.0-1e7fd81 as opsgate-m15-check, bound to 127.0.0.1:8715
+probing http://127.0.0.1:8715/healthz for up to 3s
+NOT HEALTHY after 6 probes, last answer: HTTP 503
+--- container logs ---
+web 1.0.0: listening on 0.0.0.0:8000, ready after 6s
+--- end of logs ---
+removed container opsgate-m15-check
+exit code: 1
+
+$ docker ps -a --filter label=opsgate.lab=m15
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+$ python3 labs/m15/work/image_tool.py run-check
+$ echo "exit code: $?"
+$ docker ps -a --filter label=opsgate.lab=m15
+running opsgate-m15-web:1.0.0-1e7fd81 as opsgate-m15-check, bound to 127.0.0.1:8715
+probing http://127.0.0.1:8715/healthz for up to 15s
+HEALTHY after 8 probes: {'status': 'ok', 'version': '1.0.0'}
+--- container logs ---
+web 1.0.0: listening on 0.0.0.0:8000, ready after 3s
+--- end of logs ---
+removed container opsgate-m15-check
+exit code: 0
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+$ python3 labs/m15/work/image_tool.py ls
+images (opsgate-m15-web): 2
+  opsgate-m15-web:1.0.0-1e7fd81  sha256:c998038f3532
+  opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+containers (label opsgate.lab=m15): 0
+
+$ docker ps -aq --filter label=opsgate.lab=m15 | xargs -r docker rm -f > /dev/null
+$ docker images --filter label=opsgate.lab=m15 --format '{{.Repository}}:{{.Tag}}' | xargs -r docker rmi > /dev/null
+(no output)
+
+$ python3 labs/m15/work/image_tool.py ls
+images (opsgate-m15-web): 0
+containers (label opsgate.lab=m15): 0

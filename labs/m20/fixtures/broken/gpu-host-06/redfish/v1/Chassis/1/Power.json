@@ -1,0 +1,26 @@
+{
+  "@odata.id": "/redfish/v1/Chassis/1/Power",
+  "Name": "Power",
+  "PowerSupplies": [
+    {
+      "Name": "PSU1",
+      "Status": {
+        "Health": "OK",
+        "State": "Enabled"
+      },
+      "LastPowerOutputWatts": 1210,
+      "observed_at": "2025-01-01T12:04:30Z",
+      "captured_at": "2025-01-01T12:04:40Z"
+    },
+    {
+      "Name": "PSU2",
+      "Status": {
+        "Health": "OK",
+        "State": "Enabled"
+      },
+      "LastPowerOutputWatts": 1190,
+      "observed_at": "2025-01-01T12:04:30Z",
+      "captured_at": "2025-01-01T12:04:40Z"
+    }
+  ]
+}

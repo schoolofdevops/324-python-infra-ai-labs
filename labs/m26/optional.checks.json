@@ -1,0 +1,39 @@
+{
+  "checks": [
+    {
+      "id": "gpu-gate-passes",
+      "describe": "Your GPU gate scores at least 80 with all three mandatory demonstrations",
+      "run": "python3 labs/m26/self_check.py --gate gpu",
+      "assert": { "exit": 0 },
+      "hint": "Run python3 labs/m26/self_check.py --gate gpu and fix the lines marked FAIL."
+    },
+    {
+      "id": "gpu-gate-mandatory",
+      "describe": "Your GPU gate meets all three mandatory demonstrations",
+      "run": "python3 labs/m26/self_check.py --gate gpu | tail -n 3",
+      "assert": { "contains": "MANDATORY 3/3" },
+      "hint": "Explain the traceback in gpu_gate/explanation.md, catch every seeded defect with a test, and never report UNKNOWN as eligible."
+    },
+    {
+      "id": "gpu-gate-unknown-sample",
+      "describe": "Your tool exits 2 on the sample with bad evidence",
+      "run": "python3 labs/m26/gpu_gate/device_gate.py labs/m26/gpu_gate/sample_telemetry_unknown.json --now 2026-12-23T12:00:00+00:00 > /dev/null; echo exit=$?",
+      "assert": { "matches": "^exit=2$" },
+      "hint": "A stale, future or incomplete device makes the whole run exit 2."
+    },
+    {
+      "id": "disk-retake-passes",
+      "describe": "Your disk retake gate scores at least 80 with all three mandatory demonstrations",
+      "run": "python3 labs/m26/self_check.py --gate disk",
+      "assert": { "exit": 0 },
+      "hint": "Run python3 labs/m26/self_check.py --gate disk and fix the lines marked FAIL."
+    },
+    {
+      "id": "disk-retake-sample",
+      "describe": "Your disk tool exits 1 on the retake sample",
+      "run": "python3 labs/m26/disk_retake/disk_gate.py labs/m26/disk_retake/sample_disk.json --now 2026-12-23T12:00:00+00:00 > /dev/null; echo exit=$?",
+      "assert": { "matches": "^exit=1$" },
+      "hint": "The retake sample has two eligible and two ineligible volumes and no unknown ones."
+    }
+  ]
+}

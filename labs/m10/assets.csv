@@ -1,0 +1,16 @@
+hostname,rack,role,free_gpus
+gpu-host-01,R01,inference,2
+gpu-host-02,R01,inference,4
+gpu-host-03,R01,inference,8
+gpu-host-04,R01,inference,4
+gpu-host-05,R01,inference,2
+gpu-host-06,R01,inference,2
+app-node-01,R02,gateway,0
+app-node-02,R02,gateway,0
+app-node-03,R02,gateway,0
+broken-host-01,R01
+gpu-host-07,R01,inference,2
+gpu-host-08,R01,inference,4
+gpu-host-09,R01,inference,8
+gpu-host-10,R01,inference,8
+gpu-host-11,R01,inference,8

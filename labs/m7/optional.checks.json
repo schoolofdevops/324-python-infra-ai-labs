@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "id": "m7-opt-rebuild-assertions",
+      "describe": "rebuild_classify.py passes all boundary, contract, and non-mutation assertions",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/check_rebuild.py",
+      "assert": { "contains": "ALL_REBUILD_ASSERTIONS_PASSED" },
+      "hint": "Implement classify_host in labs/m7/rebuild_classify.py with canonical disk bands, bool/None/<0 guards, docstring, and -> str annotation."
+    },
+    {
+      "id": "m7-opt-unknown-trace",
+      "describe": "check_rebuild.py traces an UNKNOWN host across classify_host, summarize_fleet, and render_report without mutating it",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 labs/m7/check_rebuild.py",
+      "assert": { "contains": "TRACE_UNKNOWN_HOST_OK (caller_unchanged=True)" },
+      "hint": "Ensure classify_host returns 'UNKNOWN' on None without mutating the input host dictionary."
+    },
+    {
+      "id": "m7-opt-standalone-def",
+      "describe": "rebuild_classify.py defines classify_host directly with def rather than re-importing it",
+      "run": "env -i PYTHONDONTWRITEBYTECODE=1 HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 python3 -c 'import ast, pathlib; tree = ast.parse(pathlib.Path(\"labs/m7/rebuild_classify.py\").read_text()); defs = [n.name for n in tree.body if isinstance(n, ast.FunctionDef)]; imports = [n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))]; print(f\"defs={defs} imports={len(imports)}\")'",
+      "assert": { "contains": "defs=['classify_host'] imports=0" },
+      "hint": "Write def classify_host(...) directly inside labs/m7/rebuild_classify.py without importing fleet_script."
+    }
+  ]
+}

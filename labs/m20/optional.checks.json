@@ -1,0 +1,58 @@
+{
+  "checks": [
+    {
+      "id": "broken-link-is-a-finding",
+      "describe": "A broken link does not stop the audit: exit 1, not 2",
+      "run": "python3 labs/m20/work/audit_redfish.py --root labs/m20/fixtures/broken --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "In load_doc return (None, source) when the linked file is missing instead of calling fail()."
+    },
+    {
+      "id": "broken-link-unknown",
+      "describe": "The missing thermal document is reported UNKNOWN with its source",
+      "run": "python3 labs/m20/work/audit_redfish.py --root labs/m20/fixtures/broken --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "matches": "^UNKNOWN +gpu-host-05/thermal +thermal document not available \\(gpu-host-05/redfish/v1/Chassis/1/Thermal\\.json\\)"
+      },
+      "hint": "check_thermal must return UNKNOWN when its document is None."
+    },
+    {
+      "id": "other-host-still-audited",
+      "describe": "The healthy host after the broken one is still audited",
+      "run": "python3 labs/m20/work/audit_redfish.py --root labs/m20/fixtures/broken --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "matches": "^OK +gpu-host-06/thermal"
+      },
+      "hint": "The audit must continue with the next host."
+    },
+    {
+      "id": "question-for-broken-link",
+      "describe": "The broken link produces an unanswered question",
+      "run": "python3 labs/m20/work/audit_redfish.py --root labs/m20/fixtures/broken --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "contains": "question: Is the inlet temperature on gpu-host-05 inside policy?"
+      },
+      "hint": "Add unanswered_questions and let render_text print it."
+    },
+    {
+      "id": "question-for-stale-reading",
+      "describe": "The stale reading produces an unanswered question",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00",
+      "assert": {
+        "contains": "question: Is the inlet temperature on gpu-host-04 inside policy? Missing evidence: reading is 540s old"
+      },
+      "hint": "One question per UNKNOWN finding, with its reason."
+    },
+    {
+      "id": "questions-in-json",
+      "describe": "The JSON report carries the unanswered_questions list",
+      "run": "python3 labs/m20/work/audit_redfish.py --now 2025-01-01T12:05:00+00:00 --format json 2>/dev/null",
+      "assert": {
+        "contains": "\"unanswered_questions\": ["
+      },
+      "hint": "Add the key to the report dictionary in main."
+    }
+  ]
+}

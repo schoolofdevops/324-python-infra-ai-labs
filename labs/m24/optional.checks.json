@@ -1,0 +1,31 @@
+{
+  "checks": [
+    {
+      "id": "async-file-uses-semaphore",
+      "describe": "async_prober.py bounds the fan-out with a semaphore",
+      "run": "grep -n 'asyncio.Semaphore(WORKERS)' labs/m24/async_prober.py",
+      "assert": {
+        "contains": "asyncio.Semaphore(WORKERS)"
+      },
+      "hint": "The optional section creates gate = asyncio.Semaphore(WORKERS) with WORKERS = 3."
+    },
+    {
+      "id": "async-one-result-per-host",
+      "describe": "The async prober prints one result per host",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m24/.venv/bin/python labs/m24/async_prober.py 2>/dev/null | wc -l | tr -d ' '",
+      "assert": {
+        "matches": "^5$"
+      },
+      "hint": "Print one line per host after asyncio.gather returns."
+    },
+    {
+      "id": "async-same-retry-counts",
+      "describe": "The async prober sends the same number of requests as the thread version",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; curl -s -o /dev/null http://127.0.0.1:8724/_reset; labs/m24/.venv/bin/python labs/m24/async_prober.py >/dev/null 2>&1; curl -s http://127.0.0.1:8724/_stats",
+      "assert": {
+        "contains": "{\"calls\": {\"gpu-host-01\": 1, \"app-node-01\": 2, \"gpu-host-02\": 3, \"app-node-02\": 1, \"gpu-host-03\": 1}, \"peak_parallel_probes\": 3}"
+      },
+      "hint": "Expected 1 call for the 401 host, 2 for the 503 host, 3 for the slow host, and a peak of 3."
+    }
+  ]
+}

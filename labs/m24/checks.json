@@ -1,0 +1,103 @@
+{
+  "checks": [
+    {
+      "id": "prober-file-has-pool",
+      "describe": "prober.py exists and uses a bounded ThreadPoolExecutor",
+      "run": "grep -n 'ThreadPoolExecutor(max_workers=args.workers)' labs/m24/prober.py",
+      "assert": {
+        "contains": "ThreadPoolExecutor(max_workers=args.workers)"
+      },
+      "hint": "Part D replaces main so that it submits every host to ThreadPoolExecutor(max_workers=args.workers)."
+    },
+    {
+      "id": "one-result-per-host",
+      "describe": "Exactly one result line per host reaches stdout",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m24/.venv/bin/python labs/m24/prober.py 2>/dev/null | wc -l | tr -d ' '",
+      "assert": {
+        "matches": "^5$"
+      },
+      "hint": "main must print one JSON line for each of the five hosts, and safe_probe must turn a crash into a result instead of dropping the host."
+    },
+    {
+      "id": "exit-code-one-when-unhealthy",
+      "describe": "Exit code is 1 when some hosts are not OK",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m24/.venv/bin/python labs/m24/prober.py >/dev/null 2>&1; echo \"exit=$?\"",
+      "assert": {
+        "contains": "exit=1"
+      },
+      "hint": "main should return 1 when any result is not OK, and 2 only when LAB_TOKEN is missing."
+    },
+    {
+      "id": "401-called-once",
+      "describe": "The 401 host receives exactly one request",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; curl -s -o /dev/null http://127.0.0.1:8724/_reset; labs/m24/.venv/bin/python labs/m24/prober.py >/dev/null 2>&1; curl -s http://127.0.0.1:8724/_stats",
+      "assert": {
+        "contains": "\"app-node-02\": 1"
+      },
+      "hint": "Only timeouts and 502, 503, 504 may set retryable. Check the HTTPStatusError branch in probe."
+    },
+    {
+      "id": "503-retried-once",
+      "describe": "The transient 503 host receives exactly two requests",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; curl -s -o /dev/null http://127.0.0.1:8724/_reset; labs/m24/.venv/bin/python labs/m24/prober.py >/dev/null 2>&1; curl -s http://127.0.0.1:8724/_stats",
+      "assert": {
+        "contains": "\"app-node-01\": 2"
+      },
+      "hint": "A 503 must set retryable, and every attempt must send the same X-Correlation-ID header."
+    },
+    {
+      "id": "timeout-bounded",
+      "describe": "The slow host is tried three times and no more",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; curl -s -o /dev/null http://127.0.0.1:8724/_reset; labs/m24/.venv/bin/python labs/m24/prober.py >/dev/null 2>&1; curl -s http://127.0.0.1:8724/_stats",
+      "assert": {
+        "contains": "\"gpu-host-02\": 3"
+      },
+      "hint": "Check MAX_ATTEMPTS = 3 and that a timeout is retryable."
+    },
+    {
+      "id": "fan-out-bounded",
+      "describe": "No more than three hosts are probed at once",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; curl -s -o /dev/null http://127.0.0.1:8724/_reset; labs/m24/.venv/bin/python labs/m24/prober.py >/dev/null 2>&1; curl -s http://127.0.0.1:8724/_stats",
+      "assert": {
+        "contains": "\"peak_parallel_probes\": 3"
+      },
+      "hint": "The default for --workers must be 3 and the pool must be created with max_workers=args.workers."
+    },
+    {
+      "id": "logs-are-json-with-correlation-id",
+      "describe": "Log lines are JSON and carry a correlation_id",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m24/.venv/bin/python labs/m24/prober.py 2>&1 >/dev/null | grep -m 1 'probe finished'",
+      "assert": {
+        "matches": "^\\{\"level\": \"[A-Z]+\", \"msg\": \"probe finished\", \"correlation_id\": \"[0-9a-f-]{36}\""
+      },
+      "hint": "JsonFormatter must write level and msg first, then the fields dict. The 'probe finished' line must include correlation_id."
+    },
+    {
+      "id": "redaction-marker-present",
+      "describe": "The Authorization header is logged as [REDACTED]",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m24/.venv/bin/python labs/m24/prober.py 2>&1 >/dev/null",
+      "assert": {
+        "contains": "\"authorization\": \"[REDACTED]\""
+      },
+      "hint": "Add handler.addFilter(RedactFilter()) under handler.setFormatter(...) and keep the 'sending request' log line from Part E."
+    },
+    {
+      "id": "token-never-logged",
+      "describe": "The token value never appears in the output",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m24/.venv/bin/python labs/m24/prober.py 2>&1; echo done",
+      "assert": {
+        "absent": "lab-not-a-real-token"
+      },
+      "hint": "scrub must replace secret header values and any Bearer text. Check SECRET_KEYS and the filter."
+    },
+    {
+      "id": "dry-run-sends-nothing",
+      "describe": "--dry-run prints the plan and sends no requests",
+      "run": "python3 labs/m24/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null http://127.0.0.1:8724/_stats && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; curl -s -o /dev/null http://127.0.0.1:8724/_reset; labs/m24/.venv/bin/python labs/m24/prober.py --dry-run; curl -s http://127.0.0.1:8724/_stats",
+      "assert": {
+        "matches": "\"action\": \"PROBE\"[\\s\\S]*\"peak_parallel_probes\": 0"
+      },
+      "hint": "The dry-run branch must return before any request is made and print one PROBE entry per host."
+    }
+  ]
+}

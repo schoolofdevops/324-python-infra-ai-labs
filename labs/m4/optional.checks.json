@@ -1,0 +1,49 @@
+{
+  "checks": [
+    {
+      "id": "m4-opt-ro-outside-maint-critical",
+      "describe": "classify_disk_overrides.py marks a read-only filesystem outside maintenance as CRITICAL even at 42.5 GiB free",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py 42.5 --maintenance false --read-only true",
+      "assert": {
+        "contains": "host=app-node-01 rack=R02 free_disk_gib=42.5 maint=False ro=True status=CRITICAL"
+      },
+      "hint": "Check '(is_read_only or free_disk_gib < 10.0) and not in_maintenance' in labs/m4/classify_disk_overrides.py."
+    },
+    {
+      "id": "m4-opt-ro-in-maint-warn",
+      "describe": "classify_disk_overrides.py downgrades a read-only filesystem during maintenance to WARN (parentheses prevent precedence bug)",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py 42.5 --maintenance true --read-only true",
+      "assert": {
+        "contains": "host=app-node-01 rack=R02 free_disk_gib=42.5 maint=True ro=True status=WARN"
+      },
+      "hint": "Wrap '(is_read_only or free_disk_gib < 10.0)' in parentheses before 'and not in_maintenance'."
+    },
+    {
+      "id": "m4-opt-zero-in-maint-warn",
+      "describe": "classify_disk_overrides.py downgrades 0 GiB full disk during maintenance to WARN while keeping 0 GiB outside maintenance CRITICAL",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py 0 --maintenance true --read-only false && python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py 0 --maintenance false --read-only false",
+      "assert": {
+        "matches": "^host=app-node-01 rack=R02 free_disk_gib=0 maint=True ro=False status=WARN\\nhost=app-node-01 rack=R02 free_disk_gib=0 maint=False ro=False status=CRITICAL$"
+      },
+      "hint": "Verify 0 GiB free is CRITICAL when maint=False and WARN when maint=True."
+    },
+    {
+      "id": "m4-opt-healthy-in-maint-ok",
+      "describe": "classify_disk_overrides.py keeps healthy >= 25.0 GiB writable disk as OK during maintenance",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py 42.5 --maintenance true --read-only false",
+      "assert": {
+        "contains": "host=app-node-01 rack=R02 free_disk_gib=42.5 maint=True ro=False status=OK"
+      },
+      "hint": "When free_disk_gib >= 25.0 and is_read_only is False, the final else branch should set status = 'OK'."
+    },
+    {
+      "id": "m4-opt-none-preserved-across-overrides",
+      "describe": "classify_disk_overrides.py always preserves UNKNOWN on None or negative readings regardless of maintenance or read-only flags",
+      "run": "python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py None --maintenance true --read-only false && python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py None --maintenance false --read-only true && python3 labs/m4/run_reading.py labs/m4/classify_disk_overrides.py -1 --maintenance true --read-only true",
+      "assert": {
+        "matches": "^host=app-node-01 rack=R02 free_disk_gib=None maint=True ro=False status=UNKNOWN\\nhost=app-node-01 rack=R02 free_disk_gib=None maint=False ro=True status=UNKNOWN\\nhost=app-node-01 rack=R02 free_disk_gib=-1 maint=True ro=True status=UNKNOWN$"
+      },
+      "hint": "Keep 'if free_disk_gib is None or free_disk_gib < 0:' as the very first branch before any boolean overrides."
+    }
+  ]
+}

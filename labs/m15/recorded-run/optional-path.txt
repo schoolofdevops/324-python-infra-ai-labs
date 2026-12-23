@@ -1,0 +1,84 @@
+# Recorded output of the m15 lab, captured from a real run. SHAs, image IDs, container IDs and probe counts differ on every machine.
+# Python 3.13.7, Docker Engine 29.5.2, docker 7.2.0, httpx 0.29.0.
+
+$ cp labs/m15/work/image_tool.py labs/m15/work/image_tool_optional.py
+(no output)
+
+$ echo "# change 3" >> labs/m15/work/service/app.py
+$ git -C labs/m15/work/service commit -q -a -m "service v3"
+$ python3 labs/m15/work/image_tool_optional.py build | tail -n 1
+$ echo "# change 4" >> labs/m15/work/service/app.py
+$ git -C labs/m15/work/service commit -q -a -m "service v4"
+$ python3 labs/m15/work/image_tool_optional.py build | tail -n 1
+built opsgate-m15-web:1.0.0-8fe6a6d  sha256:af35e48a5fd8
+built opsgate-m15-web:1.0.0-99d4317  sha256:57cd161a447e
+
+$ docker run -d --name opsgate-m15-pinned --label opsgate.lab=m15 opsgate-m15-web:1.0.0-<first-sha>
+cfe24a94c04d5685eaef929113dec55d0c6524e587b5a9d6ac05994c7057eddc
+
+$ python3 labs/m15/work/image_tool_optional.py prune
+$ python3 labs/m15/work/image_tool_optional.py ls
+DELETE opsgate-m15-web:1.0.0-1e7fd81  older than the newest 2
+KEEP   opsgate-m15-web:1.0.0-8fe6a6d  one of the newest 2
+KEEP   opsgate-m15-web:1.0.0-99d4317  one of the newest 2
+SKIP   opsgate-m15-web:1.0.0-ab98fab  in use by container opsgate-m15-pinned
+1 to delete
+dry run: nothing was changed. Add --apply to delete.
+images (opsgate-m15-web): 4
+  opsgate-m15-web:1.0.0-1e7fd81  sha256:c998038f3532
+  opsgate-m15-web:1.0.0-8fe6a6d  sha256:af35e48a5fd8
+  opsgate-m15-web:1.0.0-99d4317  sha256:57cd161a447e
+  opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+containers (label opsgate.lab=m15): 1
+  opsgate-m15-pinned  running
+
+$ python3 labs/m15/work/image_tool_optional.py prune --apply
+DELETE opsgate-m15-web:1.0.0-1e7fd81  older than the newest 2
+KEEP   opsgate-m15-web:1.0.0-8fe6a6d  one of the newest 2
+KEEP   opsgate-m15-web:1.0.0-99d4317  one of the newest 2
+SKIP   opsgate-m15-web:1.0.0-ab98fab  in use by container opsgate-m15-pinned
+1 to delete
+deleted opsgate-m15-web:1.0.0-1e7fd81
+
+$ python3 labs/m15/work/image_tool_optional.py prune --apply
+$ python3 labs/m15/work/image_tool_optional.py ls
+KEEP   opsgate-m15-web:1.0.0-8fe6a6d  one of the newest 2
+KEEP   opsgate-m15-web:1.0.0-99d4317  one of the newest 2
+SKIP   opsgate-m15-web:1.0.0-ab98fab  in use by container opsgate-m15-pinned
+0 to delete
+images (opsgate-m15-web): 3
+  opsgate-m15-web:1.0.0-8fe6a6d  sha256:af35e48a5fd8
+  opsgate-m15-web:1.0.0-99d4317  sha256:57cd161a447e
+  opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+containers (label opsgate.lab=m15): 1
+  opsgate-m15-pinned  running
+
+$ docker rm -f opsgate-m15-pinned
+opsgate-m15-pinned
+
+$ python3 labs/m15/work/image_tool_optional.py build --dockerfile Dockerfile.broken
+$ echo "exit code: $?"
+build failed: The command '/bin/sh -c python -c "import not_a_real_module"' returned a non-zero code: 1
+  ModuleNotFoundError: No module named 'not_a_real_module'
+exit code: 1
+
+$ python3 labs/m15/work/image_tool_optional.py ls
+images (opsgate-m15-web): 3
+  opsgate-m15-web:1.0.0-8fe6a6d  sha256:af35e48a5fd8
+  opsgate-m15-web:1.0.0-99d4317  sha256:57cd161a447e
+  opsgate-m15-web:1.0.0-ab98fab  sha256:651075cee267
+containers (label opsgate.lab=m15): 0
+
+$ docker pull -q registry:3.1.5
+$ docker run -d --name opsgate-m15-registry --label opsgate.lab=m15 -p 127.0.0.1:5001:5000 registry:3.1.5
+docker.io/library/registry:3.1.5
+ca875e34e891cf60ffd75afc782bf13d58a93fef820c6417b75dff2147b0a98e
+
+$ python3 labs/m15/work/image_tool_optional.py push
+pushed   : sha256:57cd161a447edc73f252ff83f9dc992e26ae09c28f560aad9b8c5575a28c81c6
+registry : sha256:57cd161a447edc73f252ff83f9dc992e26ae09c28f560aad9b8c5575a28c81c6
+local    : sha256:57cd161a447edc73f252ff83f9dc992e26ae09c28f560aad9b8c5575a28c81c6
+digests match
+
+$ curl -s http://127.0.0.1:5001/v2/_catalog
+{"repositories":["opsgate-m15-web"]}

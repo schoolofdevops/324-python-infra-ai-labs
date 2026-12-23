@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "id": "pytest-pinned",
+      "describe": "The venv has the pinned pytest",
+      "run": "labs/m23/.venv/bin/pytest --version",
+      "assert": {
+        "contains": "pytest 9.2.0"
+      },
+      "hint": "Create the venv with python3 -m venv labs/m23/.venv and install labs/m23/requirements.txt."
+    },
+    {
+      "id": "freshness-suite",
+      "describe": "The parametrized freshness table passes with nine rows",
+      "run": "labs/m23/.venv/bin/python -m pytest -p no:cacheprovider labs/m23/test_freshness.py -q 2>&1 | tail -n 1",
+      "assert": {
+        "contains": "9 passed"
+      },
+      "hint": "Run pytest labs/m23/test_freshness.py -v and read the first failing row. The table should have nine rows."
+    },
+    {
+      "id": "boundary-restored",
+      "describe": "The 300 second boundary is back to <= and no backup file is left",
+      "run": "grep -c '<= MAX_AGE_SECONDS' labs/m23/freshness.py; test ! -e labs/m23/freshness.py.bak && echo no-backup",
+      "assert": {
+        "matches": "^1\\nno-backup$"
+      },
+      "hint": "Restore the original line with: mv labs/m23/freshness.py.bak labs/m23/freshness.py"
+    },
+    {
+      "id": "mutation-caught",
+      "describe": "Flipping <= to < on a scratch copy makes exactly the boundary row fail",
+      "run": "d=$(mktemp -d); cp labs/m23/freshness.py labs/m23/test_freshness.py $d/; sed -i.bak 's/<= MAX_AGE_SECONDS/< MAX_AGE_SECONDS/' $d/freshness.py; labs/m23/.venv/bin/python -m pytest -p no:cacheprovider $d/test_freshness.py -q 2>&1 | tail -n 1; rm -rf $d",
+      "assert": {
+        "contains": "1 failed, 8 passed"
+      },
+      "hint": "Add the row for a reading aged exactly 300 seconds (09:55:00) with expected OK. Without it the mutation goes unnoticed."
+    },
+    {
+      "id": "clock-is-injected",
+      "describe": "The freshness test uses a fake clock and never the real one",
+      "run": "grep -c 'now_fn=fake_now' labs/m23/test_freshness.py; grep -c 'datetime.now' labs/m23/test_freshness.py",
+      "assert": {
+        "matches": "^1\\n0$"
+      },
+      "hint": "Pass now_fn=fake_now to classify_freshness and do not call datetime.now() in the test file."
+    },
+    {
+      "id": "client-suite",
+      "describe": "The MockTransport client tests pass",
+      "run": "labs/m23/.venv/bin/python -m pytest -p no:cacheprovider labs/m23/test_client.py -q 2>&1 | tail -n 1",
+      "assert": {
+        "contains": "4 passed"
+      },
+      "hint": "Run pytest labs/m23/test_client.py -v. Each test needs a handler passed to httpx.MockTransport."
+    },
+    {
+      "id": "client-uses-mock",
+      "describe": "The client tests build their server from httpx.MockTransport",
+      "run": "grep -c 'httpx.MockTransport' labs/m23/test_client.py",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Build the client with make_client(transport=httpx.MockTransport(handler))."
+    },
+    {
+      "id": "loader-tmp-path",
+      "describe": "The loader test uses tmp_path and passes",
+      "run": "grep -c 'tmp_path' labs/m23/test_loader.py; labs/m23/.venv/bin/python -m pytest -p no:cacheprovider labs/m23/test_loader.py -q 2>&1 | tail -n 1",
+      "assert": {
+        "matches": "^[1-9]\\d*\\n1 passed"
+      },
+      "hint": "Take tmp_path as a test argument and write the input file inside it."
+    }
+  ]
+}

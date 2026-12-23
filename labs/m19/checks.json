@@ -1,0 +1,130 @@
+{
+  "checks": [
+    {
+      "id": "m19-baseline-exit-0",
+      "describe": "Baseline window meets both targets (exit 0)",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/baseline.jsonl",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Create labs/m19/slo_report.py from Part A and finish the Part C and Part D edits."
+    },
+    {
+      "id": "m19-baseline-counts",
+      "describe": "Baseline: 399 good of 400 eligible, 50.0% of budget",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/baseline.jsonl",
+      "assert": {
+        "matches": "^budget_consumed_pct: 50\\.0$"
+      },
+      "hint": "Budget consumed is bad / (eligible * (1 - 0.995)) * 100. One failure in 400 requests is 50.0."
+    },
+    {
+      "id": "m19-incident-breach",
+      "describe": "Incident window breaches the SLO (exit 1, 700.0% of budget)",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/incident.jsonl; echo \"exit code: $?\"",
+      "assert": {
+        "matches": "^budget_consumed_pct: 700\\.0$"
+      },
+      "hint": "Fourteen failures against an allowance of two is 700.0 percent."
+    },
+    {
+      "id": "m19-incident-exit-1",
+      "describe": "Incident window exits 1",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/incident.jsonl",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Exit 0 only when every window is MET and latency_ok; otherwise sys.exit(1)."
+    },
+    {
+      "id": "m19-nearest-rank-p95",
+      "describe": "Nearest-rank p95 is 640 ms baseline and 1210 ms incident",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/baseline.jsonl; python3 labs/m19/slo_report.py labs/m19/fixtures/incident.jsonl",
+      "assert": {
+        "matches": "^p95_ms: 640\\n(?:.*\\n)*p95_ms: 1210$"
+      },
+      "hint": "p95 is sorted_values[ceil(0.95 * n) - 1]; for 400 requests that is index 379."
+    },
+    {
+      "id": "m19-p95-formula-in-source",
+      "describe": "The script uses the nearest-rank index formula",
+      "run": "grep -c 'math.ceil(0.95 \\* len(ordered)) - 1' labs/m19/slo_report.py",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Add nearest_rank_p95 from Part C with index = math.ceil(0.95 * len(ordered)) - 1."
+    },
+    {
+      "id": "m19-empty-no-data",
+      "describe": "Empty window reports NO_DATA, not 100%",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/empty.jsonl",
+      "assert": {
+        "contains": "status: NO_DATA"
+      },
+      "hint": "Return the NO_DATA summary when eligible == 0 (Part B)."
+    },
+    {
+      "id": "m19-empty-never-100",
+      "describe": "Empty window never prints an availability percentage",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/empty.jsonl",
+      "assert": {
+        "contains": "availability_pct: None"
+      },
+      "hint": "Leave every ratio as None when there are no eligible requests."
+    },
+    {
+      "id": "m19-empty-exit-1",
+      "describe": "Empty window exits 1 (no data is never a pass)",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/empty.jsonl",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "is_healthy must be False for NO_DATA."
+    },
+    {
+      "id": "m19-missing-file-exit-2",
+      "describe": "Missing input file prints FATAL (exit code 2 shown)",
+      "run": "python3 labs/m19/slo_report.py labs/m19/fixtures/missing.jsonl; echo \"exit code: $?\"",
+      "assert": {
+        "matches": "^exit code: 2$"
+      },
+      "hint": "Catch FileNotFoundError in load_summary, print FATAL to stderr, sys.exit(2)."
+    },
+    {
+      "id": "m19-usage-exit-2",
+      "describe": "No arguments is a usage error (exit 2)",
+      "run": "python3 labs/m19/slo_report.py; echo \"exit code: $?\"",
+      "assert": {
+        "matches": "give one window file, or --compare BASELINE INCIDENT"
+      },
+      "hint": "parser.error(...) exits 2 when neither a window nor --compare is given."
+    },
+    {
+      "id": "m19-comparison-report-delta",
+      "describe": "comparison.json holds the delta between windows",
+      "run": "cat labs/m19/out/comparison.json",
+      "assert": {
+        "matches": "\"p95_ms\": 570"
+      },
+      "hint": "Run the Part D command that writes labs/m19/out/comparison.json."
+    },
+    {
+      "id": "m19-comparison-question",
+      "describe": "comparison.json carries a follow-up question",
+      "run": "cat labs/m19/out/comparison.json",
+      "assert": {
+        "matches": "\"follow_up_question\": \"[^\"]+\""
+      },
+      "hint": "Pass --question \"...\" with a question that names the first error time."
+    },
+    {
+      "id": "m19-json-only-stdout",
+      "describe": "--format json prints nothing but JSON",
+      "run": "python3 labs/m19/slo_report.py --compare labs/m19/fixtures/baseline.jsonl labs/m19/fixtures/incident.jsonl --format json | python3 -c \"import json,sys; d=json.load(sys.stdin); print(d['incident']['status'])\"",
+      "assert": {
+        "contains": "BREACHED"
+      },
+      "hint": "Print only json.dumps(report, indent=2, sort_keys=True) when --format json."
+    }
+  ]
+}

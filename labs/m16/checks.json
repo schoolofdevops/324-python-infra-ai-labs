@@ -1,0 +1,130 @@
+{
+  "checks": [
+    {
+      "id": "m16-no-args-usage",
+      "describe": "Running the checker with no argument exits 2 and prints usage",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "In main(), return 2 and print the Usage line to stderr when len(sys.argv) != 2."
+    },
+    {
+      "id": "m16-violations-exit-1",
+      "describe": "A folder with policy violations exits 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Return 1 from main() when the violations list is not empty."
+    },
+    {
+      "id": "m16-init-container-latest",
+      "describe": "The init container's :latest tag is reported with its container path",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests",
+      "assert": {
+        "contains": "initContainers/fetch-model | image | tag ':latest' is not pinned"
+      },
+      "hint": "containers_of() must walk both initContainers and containers, and check_image() must flag a :latest tag."
+    },
+    {
+      "id": "m16-default-namespace",
+      "describe": "A Deployment in the default namespace is reported",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests",
+      "assert": {
+        "contains": "Deployment/llm-worker | - | metadata.namespace | namespace 'default' is not allowed"
+      },
+      "hint": "check_namespace() reads metadata.namespace (default when missing) and compares it with allowed_namespaces."
+    },
+    {
+      "id": "m16-missing-gpu-limit",
+      "describe": "The inference container without an nvidia.com/gpu limit is reported",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests",
+      "assert": {
+        "contains": "containers/inference | resources.limits.nvidia.com/gpu | missing GPU limit"
+      },
+      "hint": "check_resources() must test the containers named in gpu_containers for nvidia.com/gpu under resources.limits."
+    },
+    {
+      "id": "m16-missing-non-root",
+      "describe": "A container without runAsNonRoot: true is reported",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests",
+      "assert": {
+        "contains": "securityContext.runAsNonRoot | container may run as root"
+      },
+      "hint": "check_security() must accept only runAsNonRoot is True."
+    },
+    {
+      "id": "m16-untagged-digest-aware",
+      "describe": "An untagged image is reported and a digest-pinned image is accepted",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests/llm-cache.yaml",
+      "assert": {
+        "matches": "exporter \\| image \\| no tag"
+      },
+      "hint": "check_image() returns [] when the image holds @sha256: and reports a name with no tag."
+    },
+    {
+      "id": "m16-empty-doc-skipped",
+      "describe": "The empty document in llm-stack.yaml does not crash the checker",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/manifests/llm-stack.yaml",
+      "assert": {
+        "absent": "Traceback"
+      },
+      "hint": "Skip a document that is None before reading doc['kind']."
+    },
+    {
+      "id": "m16-broken-exit-2",
+      "describe": "Broken YAML exits 2, not 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/broken",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Catch yaml.YAMLError around load_docs() and return 2."
+    },
+    {
+      "id": "m16-broken-message",
+      "describe": "Broken YAML prints a FATAL line naming the file",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/broken",
+      "assert": {
+        "contains": "FATAL: cannot parse labs/m16/fixtures/broken/broken.yaml"
+      },
+      "hint": "Print FATAL: cannot parse <path>: <error> when the YAML cannot be read."
+    },
+    {
+      "id": "m16-fatal-on-stderr",
+      "describe": "The FATAL line goes to stderr, so stdout stays clean",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/fixtures/broken 2>/dev/null; echo done",
+      "assert": {
+        "absent": "FATAL"
+      },
+      "hint": "Pass file=sys.stderr to the print() call that reports a parse error."
+    },
+    {
+      "id": "m16-fixed-deployment-passes",
+      "describe": "The repaired work/manifests/llm-stack.yaml exits 0 with a PASS line",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/work/manifests/llm-stack.yaml",
+      "assert": {
+        "contains": "PASS: 1 file(s) checked, no violations"
+      },
+      "hint": "Repair the Deployment in labs/m16/work/manifests/llm-stack.yaml: namespace, both image tags, memory and GPU limit, runAsNonRoot on inference."
+    },
+    {
+      "id": "m16-fixed-folder-still-exit-1",
+      "describe": "The cache StatefulSet still fails, so the folder run exits 1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/work/manifests",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "llm-cache.yaml belongs to another team; leave it unchanged. The folder run should still exit 1."
+    },
+    {
+      "id": "m16-fixed-no-deployment-rows",
+      "describe": "No Deployment/llm-worker row is left in the folder report",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 labs/m16/.venv/bin/python3 labs/m16/work/check_manifests.py labs/m16/work/manifests",
+      "assert": {
+        "absent": "Deployment/llm-worker"
+      },
+      "hint": "Check the namespace, both image tags, the memory and GPU limits and runAsNonRoot on the inference container."
+    }
+  ]
+}

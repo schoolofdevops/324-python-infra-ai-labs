@@ -1,0 +1,251 @@
+Recorded output of the core path (blocks c01 to c20) and the optional blocks, captured 2026-12-23 on macOS arm64.
+Docker 29.5.2, kind v0.33.0, kubectl v1.37.0, Python 3.13.7, kubernetes 37.0.3. Pod names, ages and times differ on every run.
+
+$ python3 --version
+docker version --format '{{.Server.Version}}'
+kind version
+kubectl version --client
+Python 3.13.7
+29.5.2
+kind v0.33.0 go1.26.7 darwin/arm64
+Client Version: v1.37.0
+Kustomize Version: v5.8.1
+
+$ python3 -m venv labs/m17/.venv
+source labs/m17/.venv/bin/activate
+pip install -q --disable-pip-version-check -r labs/m17/requirements.txt
+
+
+$ mkdir -p labs/m17/work/out
+kind create cluster --name opsgate-m17 --kubeconfig labs/m17/work/kubeconfig
+Creating cluster "opsgate-m17" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-opsgate-m17"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-opsgate-m17 --kubeconfig labs/m17/work/kubeconfig
+
+Not sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/
+
+$ export KUBECONFIG="$PWD/labs/m17/work/kubeconfig"
+kubectl wait --for=condition=Ready node --all --timeout=90s
+kubectl config get-contexts
+node/opsgate-m17-control-plane condition met
+CURRENT   NAME               CLUSTER            AUTHINFO           NAMESPACE
+*         kind-opsgate-m17   kind-opsgate-m17   kind-opsgate-m17   
+
+$ cp labs/m17/starter/rollout_watch.py labs/m17/work/rollout_watch.py
+
+
+$ kubectl apply -f labs/m17/fixtures/deployment.yaml
+kubectl config set-context --current --namespace rollout-lab
+kubectl rollout status deployment/web
+namespace/rollout-lab created
+deployment.apps/web created
+Context "kind-opsgate-m17" modified.
+Waiting for deployment "web" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "web" rollout to finish: 1 of 2 updated replicas are available...
+deployment "web" successfully rolled out
+
+$ kubectl get deployment web
+kubectl get pods
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE
+web    2/2     2            2           1s
+NAME                   READY   STATUS    RESTARTS   AGE
+web-6d587dbc8d-5mlxq   1/1     Running   0          1s
+web-6d587dbc8d-fwmj7   1/1     Running   0          1s
+
+$ python labs/m17/work/rollout_watch.py --list
+deployment web: replicas=2 image=registry.k8s.io/pause:3.10
+pod web-6d587dbc8d-5mlxq: phase=Running
+pod web-6d587dbc8d-fwmj7: phase=Running
+
+$ python labs/m17/work/rollout_watch.py --context docker-desktop --list
+echo "exit code: $?"
+error: refused: context 'docker-desktop' is not the lab cluster 'kind-opsgate-m17'
+exit code: 2
+
+$ python labs/m17/work/rollout_watch.py --save-capture labs/m17/work/out/complete.json
+echo "exit code: $?"
+[  0.0s] COMPLETE updated=2 available=2
+deployment : rollout-lab/web
+state      : COMPLETE
+generation : 1 (observed 1)
+replicas   : desired 2, updated 2, available 2, total 2
+waited     : 0.0s of 60s
+exit code: 0
+
+$ kubectl set image deployment/web web=registry.k8s.io/pause:3.10-missing
+deployment.apps/web image updated
+
+$ python labs/m17/work/rollout_watch.py --deadline 25 --save-capture labs/m17/work/out/stalled.json
+echo "exit code: $?"
+[  0.0s] PROGRESSING updated=1 available=2
+[ 26.2s] STALLED updated=1 available=2
+deployment : rollout-lab/web
+state      : STALLED
+generation : 2 (observed 2)
+replicas   : desired 2, updated 1, available 2, total 3
+waited     : 26.2s of 25s
+evidence   :
+  web-75869d998f-fmz74 web waiting ErrImagePull: rpc error: code = NotFound desc = failed to pull and unpack image "registry.k8s.io/pause:3.10-missing"
+exit code: 1
+
+$ kubectl get events --field-selector type=Warning
+LAST SEEN   TYPE      REASON   OBJECT                     MESSAGE
+13s         Warning   Failed   pod/web-75869d998f-fmz74   Failed to pull image "registry.k8s.io/pause:3.10-missing": rpc error: code = NotFound desc = failed to pull and unpack image "registry.k8s.io/pause:3.10-missing": failed to resolve reference "registry.k8s.io/pause:3.10-missing": registry.k8s.io/pause:3.10-missing: not found
+13s         Warning   Failed   pod/web-75869d998f-fmz74   Error: ErrImagePull
+2s          Warning   Failed   pod/web-75869d998f-fmz74   Error: ImagePullBackOff
+
+$ python labs/m17/work/rollout_watch.py --restart --apply
+echo "exit code: $?"
+plan:
+  REFUSE rollout-lab/web  rollout is PROGRESSING, not COMPLETE
+exit code: 1
+
+$ python labs/m17/work/rollout_watch.py --restart --apply --namespace kube-system --name coredns
+echo "exit code: $?"
+plan:
+  REFUSE kube-system/coredns  namespace is outside rollout-lab
+exit code: 1
+
+$ kubectl set image deployment/web web=registry.k8s.io/pause:3.10
+python labs/m17/work/rollout_watch.py
+echo "exit code: $?"
+deployment.apps/web image updated
+[  0.0s] COMPLETE updated=2 available=2
+deployment : rollout-lab/web
+state      : COMPLETE
+generation : 3 (observed 3)
+replicas   : desired 2, updated 2, available 2, total 2
+waited     : 0.0s of 60s
+exit code: 0
+
+$ python labs/m17/work/rollout_watch.py --restart
+echo "exit code: $?"
+kubectl rollout history deployment/web
+plan:
+  RESTART rollout-lab/web  rolling restart of a COMPLETE rollout
+server dry-run: accepted
+dry run: nothing changed. Add --apply to restart.
+exit code: 0
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+
+$ python labs/m17/work/rollout_watch.py --restart --apply
+echo "exit code: $?"
+kubectl rollout history deployment/web
+plan:
+  RESTART rollout-lab/web  rolling restart of a COMPLETE rollout
+server dry-run: accepted
+applied: restart started
+[  0.0s] PROGRESSING updated=2 available=2
+[  2.0s] COMPLETE updated=2 available=2
+deployment : rollout-lab/web
+state      : COMPLETE
+generation : 4 (observed 4)
+replicas   : desired 2, updated 2, available 2, total 2
+waited     : 2.0s of 60s
+exit code: 0
+deployment.apps/web 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+4         <none>
+
+$ python labs/m17/work/rollout_watch.py --from-capture labs/m17/work/out/stalled.json
+echo "exit code: $?"
+deployment : rollout-lab/web
+state      : STALLED
+generation : 2 (observed 2)
+replicas   : desired 2, updated 1, available 2, total 3
+waited     : recorded capture, no waiting
+evidence   :
+  web-75869d998f-fmz74 web waiting ErrImagePull: rpc error: code = NotFound desc = failed to pull and unpack image "registry.k8s.io/pause:3.10-missing"
+exit code: 1
+
+$ kubectl apply -f labs/m17/fixtures/gpu-deployment.yaml
+python labs/m17/work/rollout_watch.py --name gpu-web --deadline 60 --save-capture labs/m17/work/out/gpu.json
+echo "exit code: $?"
+deployment.apps/gpu-web created
+[  0.0s] PROGRESSING updated=1 available=0
+[ 16.1s] STALLED updated=1 available=0
+deployment : rollout-lab/gpu-web
+state      : STALLED
+generation : 1 (observed 1)
+replicas   : desired 1, updated 1, available 0, total 1
+waited     : 16.1s of 60s
+evidence   :
+  gpu-web-8676f785d7-q98wq PodScheduled False Unschedulable: 0/1 nodes are available: 1 Insufficient nvidia.com/gpu
+exit code: 1
+
+$ python labs/m17/work/rollout_watch.py --namespace no-such-namespace
+echo "exit code: $?"
+error: API server answered 404 Not Found
+exit code: 2
+
+$ sed 's/kind-opsgate-m17/kind-renamed/g' labs/m17/work/kubeconfig > labs/m17/work/renamed-kubeconfig
+python labs/m17/work/rollout_watch.py --kubeconfig labs/m17/work/renamed-kubeconfig
+echo "exit code: $?"
+error: cannot load kubeconfig: Invalid kube-config file. Expected object with name kind-opsgate-m17 in labs/m17/work/renamed-kubeconfig/contexts list
+exit code: 2
+
+$ sed 's#127.0.0.1:[0-9]*#127.0.0.1:1#' labs/m17/work/kubeconfig > labs/m17/work/unreachable-kubeconfig
+python labs/m17/work/rollout_watch.py --kubeconfig labs/m17/work/unreachable-kubeconfig
+echo "exit code: $?"
+error: cannot reach the API server (MaxRetryError)
+exit code: 2
+
+$ cp labs/m17/work/rollout_watch.py labs/m17/work/rollout_watch_stream.py
+kubectl rollout restart deployment/gpu-web
+deployment.apps/gpu-web restarted
+
+$ python labs/m17/work/rollout_watch_stream.py --name gpu-web --deadline 30 --interval 0.5
+echo "exit code: $?"
+[  0.0s] PROGRESSING updated=1 available=0
+[ 15.2s] STALLED updated=1 available=0
+api calls: 31
+deployment : rollout-lab/gpu-web
+state      : STALLED
+generation : 2 (observed 2)
+replicas   : desired 1, updated 1, available 0, total 2
+waited     : 15.2s of 30s
+evidence   :
+  gpu-web-69b5dcc869-m8dhk PodScheduled False Unschedulable: 0/1 nodes are available: 1 Insufficient nvidia.com/gpu
+  gpu-web-8676f785d7-q98wq PodScheduled False Unschedulable: 0/1 nodes are available: 1 Insufficient nvidia.com/gpu
+exit code: 1
+
+$ kubectl rollout restart deployment/gpu-web
+python labs/m17/work/rollout_watch_stream.py --name gpu-web --deadline 30 --stream --save-capture labs/m17/work/out/gpu-stream.json
+echo "exit code: $?"
+deployment.apps/gpu-web restarted
+[  0.0s] ADDED PROGRESSING
+[ 14.8s] MODIFIED STALLED
+api calls: 1 stream, 2 events
+deployment : rollout-lab/gpu-web
+state      : STALLED
+generation : 3 (observed 3)
+replicas   : desired 1, updated 1, available 0, total 2
+waited     : 14.8s of 30s
+evidence   :
+  gpu-web-69b5dcc869-m8dhk PodScheduled False Unschedulable: 0/1 nodes are available: 1 Insufficient nvidia.com/gpu
+  gpu-web-767f8f544b-k979x PodScheduled False Unschedulable: 0/1 nodes are available: 1 Insufficient nvidia.com/gpu
+exit code: 1
+
+$ kind delete cluster --name opsgate-m17 --kubeconfig labs/m17/work/kubeconfig
+unset KUBECONFIG
+Deleting cluster "opsgate-m17" ...
+Deleted nodes: ["opsgate-m17-control-plane"]

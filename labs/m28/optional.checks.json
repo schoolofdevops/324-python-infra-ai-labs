@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "id": "vague-patch-passes",
+      "describe": "The vague-spec patch still passes the tests",
+      "run": ". labs/m28/.venv/bin/activate && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=labs/m28/work/vague pytest labs/m28/work/tests -q",
+      "assert": {
+        "contains": "8 passed"
+      },
+      "hint": "Copy the starter classifier into labs/m28/work/vague/ and apply recorded-run/vague.diff."
+    },
+    {
+      "id": "vague-spec-edited",
+      "describe": "SPEC.vague.md differs from SPEC.md by exactly the one tightened clause",
+      "run": "diff labs/m28/work/SPEC.vague.md labs/m28/work/SPEC.md | grep -c '^<'",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "Create SPEC.vague.md with the sed command in the optional section."
+    },
+    {
+      "id": "vague-has-vague-clause",
+      "describe": "The vague spec says Keep the code clean",
+      "run": "grep -c 'Keep the code clean' labs/m28/work/SPEC.vague.md",
+      "assert": {
+        "matches": "^1$"
+      },
+      "hint": "The vague clause replaces the line about disk bands and the freshness limit."
+    },
+    {
+      "id": "vague-churn-larger",
+      "describe": "The vague patch changes at least 5 times more lines than the tight patch",
+      "run": "v=$(diff -u labs/m28/starter/classifier.py labs/m28/work/vague/classifier.py | grep -E '^[+-]' | grep -Evc '^(\\+\\+\\+|---)'); t=$(diff -u labs/m28/starter/classifier.py labs/m28/work/classifier.py | grep -E '^[+-]' | grep -Evc '^(\\+\\+\\+|---)'); echo \"$v $t\"; [ \"$v\" -ge $((t*5)) ]",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Compare the two diffs with the counting command in the optional section."
+    }
+  ]
+}

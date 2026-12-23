@@ -1,0 +1,7 @@
+2026-05-10T12:15:00Z INFO support-llm request ok latency_ms=412
+May 10 12:16:01 gateway kernel: oom-killer invoked
+2026-05-10T12:18:45Z ERROR support-llm out of memory on gpu-host-02
+2026-05-10T12:20:00 ERROR support-llm timestamp written without an offset
+2026-05-10T07:22:10-05:00 ERROR support-llm connection reset by peer
+
+2026-05-10T12:25:00Z ERROR support-llm upstream returned 503

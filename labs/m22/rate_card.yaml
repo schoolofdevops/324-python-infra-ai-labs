@@ -1,0 +1,5 @@
+# Price list for the lab model, in USD per 1,000 tokens.
+model: lab-model
+per_1k_tokens:
+  prompt: 0.5
+  completion: 1.5

@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "id": "eligible-node",
+      "describe": "Only gpu-host-01 is eligible",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "contains": "Eligible nodes: ['gpu-host-01']"
+      },
+      "hint": "Open labs/m21/gpu_capacity.py: a node needs at least 2 FREE GPUs on that one node."
+    },
+    {
+      "id": "reject-split",
+      "describe": "Two nodes with one free GPU each are not combined",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "contains": "app-node-01: 1 free, not eligible"
+      },
+      "hint": "Count free GPUs per node and never add them across nodes."
+    },
+    {
+      "id": "reject-split-absent",
+      "describe": "No app-node appears as eligible",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "absent": "app-node-01: 1 free, eligible"
+      },
+      "hint": "Only nodes with 2 or more free GPUs may be listed as eligible."
+    },
+    {
+      "id": "contradiction",
+      "describe": "Free GPU holding 18 GiB of VRAM is UNKNOWN",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "contains": "UNKNOWN: GPU-3333 on gpu-host-02: scheduler says free but memory.used is 18432 MiB"
+      },
+      "hint": "A GPU the scheduler calls free but with memory.used above 4096 MiB must be UNKNOWN."
+    },
+    {
+      "id": "ecc",
+      "describe": "ECC error is CRITICAL",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "contains": "CRITICAL: GPU-4444 on gpu-host-02: has 1 uncorrected ECC errors"
+      },
+      "hint": "ecc.errors.uncorrected.volatile.total above 0 must be CRITICAL."
+    },
+    {
+      "id": "not-available",
+      "describe": "[N/A] telemetry is UNKNOWN, not zero",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "contains": "UNKNOWN: GPU-9999 on gpu-host-03: telemetry has [N/A]"
+      },
+      "hint": "number() must return None for [N/A] and the GPU must be UNKNOWN."
+    },
+    {
+      "id": "provenance",
+      "describe": "Findings name the capture row",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv",
+      "assert": {
+        "contains": "labs/m21/nvidia-smi.csv row 4]"
+      },
+      "hint": "Each finding must end with the capture file and row number."
+    },
+    {
+      "id": "exit-findings",
+      "describe": "Exit 1 when the audit has findings",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv > /dev/null",
+      "assert": {
+        "exit": 1
+      },
+      "hint": "Return 1 when there are findings or no eligible node."
+    },
+    {
+      "id": "exit-missing",
+      "describe": "Exit 2 when the capture is missing",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/missing.csv",
+      "assert": {
+        "exit": 2
+      },
+      "hint": "Catch OSError and ValueError in main and return 2."
+    },
+    {
+      "id": "json-format",
+      "describe": "--format json prints the eligible node list",
+      "run": "python3 labs/m21/gpu_capacity.py --from-capture labs/m21/nvidia-smi.csv --format json",
+      "assert": {
+        "matches": "\"eligible_nodes\": \\[\\s+\"gpu-host-01\"\\s+\\]"
+      },
+      "hint": "The JSON report needs an eligible_nodes list."
+    }
+  ]
+}

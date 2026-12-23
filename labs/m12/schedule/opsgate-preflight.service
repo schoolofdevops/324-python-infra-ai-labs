@@ -1,0 +1,6 @@
+[Unit]
+Description=opsgate preflight run
+
+[Service]
+Type=oneshot
+ExecStart=/opt/opsgate/labs/m12/schedule/run_preflight.sh

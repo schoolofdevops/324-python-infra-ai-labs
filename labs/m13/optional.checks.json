@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "id": "link-pagination",
+      "describe": "Link-header pagination fetches every build page",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py --links",
+      "assert": {
+        "contains": "Fetched 5 builds across 3 pages."
+      },
+      "hint": "Check fetch_linked: read response.links.get('next') and follow its url until it is None."
+    },
+    {
+      "id": "link-guard",
+      "describe": "A server that always sends rel=next is stopped at 50 pages",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py --links /api/loop",
+      "assert": {
+        "contains": "Error [pagination] stopped after 50 pages, the server never ended the list"
+      },
+      "hint": "The for loop in fetch_linked must run range(1, MAX_PAGES + 1) and then raise RuntimeError."
+    },
+    {
+      "id": "link-guard-exit",
+      "describe": "The runaway-server run exits with 1",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py --links /api/loop >/dev/null; echo exit=$?",
+      "assert": {
+        "contains": "exit=1"
+      },
+      "hint": "main should catch RuntimeError, print the pagination error and return 1."
+    },
+    {
+      "id": "cursor-still-works",
+      "describe": "Cursor pagination still works after the Link change",
+      "run": "python3 labs/m13/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null || true; wait $PID 2>/dev/null || true' EXIT; for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:8713/unauth && break; sleep 0.3; done; export LAB_TOKEN=lab-not-a-real-token; labs/m13/.venv/bin/python labs/m13/fetch_inventory.py",
+      "assert": {
+        "contains": "Fetched 5 hosts across 3 pages."
+      },
+      "hint": "The --links branch must not change the default path."
+    }
+  ]
+}

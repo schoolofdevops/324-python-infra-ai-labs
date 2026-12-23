@@ -1,0 +1,121 @@
+{
+  "checks": [
+    {
+      "id": "m14-work-files-compile",
+      "describe": "The inventory, probe and cleanup scripts exist and are valid Python",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true sh -c 'labs/m14/.venv/bin/python -m py_compile labs/m14/work/cloud_inventory.py labs/m14/work/error_probe.py labs/m14/work/cloud_cleanup.py && echo syntax_ok'",
+      "assert": {
+        "contains": "syntax_ok"
+      },
+      "hint": "Create cloud_inventory.py, error_probe.py and cloud_cleanup.py in labs/m14/work/ and fix any SyntaxError the traceback names."
+    },
+    {
+      "id": "m14-inventory-counts-all-objects",
+      "describe": "The inventory counts all 24 seeded objects, not just the first page",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_inventory.py'",
+      "assert": {
+        "contains": "objects : 24"
+      },
+      "hint": "The inventory reports one page only. Replace list_objects with the paginator version from Part B."
+    },
+    {
+      "id": "m14-uses-paginator",
+      "describe": "The inventory lists objects through get_paginator",
+      "run": "grep -c 'get_paginator(\"list_objects_v2\")' labs/m14/work/cloud_inventory.py",
+      "assert": {
+        "matches": "^[1-9]"
+      },
+      "hint": "list_objects in cloud_inventory.py should call client.get_paginator(\"list_objects_v2\") and loop over the pages."
+    },
+    {
+      "id": "m14-error-code-read",
+      "describe": "The probe reads the NoSuchKey error code from a ClientError",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/error_probe.py'",
+      "assert": {
+        "contains": "code    : NoSuchKey"
+      },
+      "hint": "error_probe.py should catch ClientError and print err.response[\"Error\"][\"Code\"]."
+    },
+    {
+      "id": "m14-dry-run-plan",
+      "describe": "The default run prints the plan: 16 DELETE, 4 KEEP, 4 SKIP, and says nothing changed",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_cleanup.py; echo \"exit=$?\"'",
+      "assert": {
+        "matches": "summary : 16 DELETE, 4 KEEP, 4 SKIP[\\s\\S]*dry run : nothing changed[\\s\\S]*exit=0"
+      },
+      "hint": "Check decide(): keep=true is tested first, then state=orphaned. Without --apply the tool must only print and exit 0."
+    },
+    {
+      "id": "m14-dry-run-changes-nothing",
+      "describe": "After a dry run the bucket still holds 24 objects",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_cleanup.py >/dev/null; \"$PY\" labs/m14/work/cloud_inventory.py'",
+      "assert": {
+        "contains": "objects : 24"
+      },
+      "hint": "The default run must never call delete_object. Only apply_plan deletes, and only after --apply."
+    },
+    {
+      "id": "m14-apply-deletes-sixteen",
+      "describe": "After --apply the bucket holds 8 objects",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_cleanup.py --apply >/dev/null; \"$PY\" labs/m14/work/cloud_inventory.py'",
+      "assert": {
+        "contains": "objects : 8"
+      },
+      "hint": "--apply should delete the 16 DELETE entries and nothing else: 24 minus 16 leaves 8."
+    },
+    {
+      "id": "m14-keep-survives-apply",
+      "describe": "After --apply the four keep=true objects are still there and still KEEP",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_cleanup.py --apply >/dev/null; \"$PY\" labs/m14/work/cloud_cleanup.py'",
+      "assert": {
+        "contains": "summary : 0 DELETE, 4 KEEP, 4 SKIP"
+      },
+      "hint": "A keep=true object must never reach delete_object. Check the order of tests in decide()."
+    },
+    {
+      "id": "m14-second-apply-noop",
+      "describe": "A second --apply deletes nothing",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_cleanup.py --apply >/dev/null; \"$PY\" labs/m14/work/cloud_cleanup.py --apply'",
+      "assert": {
+        "contains": "applied : nothing to delete."
+      },
+      "hint": "Build the plan from the current listing each run; the second plan should have 0 DELETE entries."
+    },
+    {
+      "id": "m14-protected-key-refused",
+      "describe": "--apply on a keep=true object is refused with exit code 1",
+      "run": "sh labs/m14/tools/with_mock.sh '\"$PY\" labs/m14/work/cloud_cleanup.py --key trace/obj-005.bin --apply; echo \"exit=$?\"'",
+      "assert": {
+        "contains": "exit=1"
+      },
+      "hint": "With --key on a KEEP object, print the refusal and return 1 before any delete."
+    },
+    {
+      "id": "m14-local-endpoint-only",
+      "describe": "The inventory refuses an endpoint that is not 127.0.0.1",
+      "run": "env -i HOME=\"$HOME\" PATH=\"$PATH\" TERM=dumb LANG=C.UTF-8 AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true CLOUD_ENDPOINT=http://example.com:5714 sh -c 'labs/m14/.venv/bin/python labs/m14/work/cloud_inventory.py; echo \"exit=$?\"'",
+      "assert": {
+        "contains": "exit=2"
+      },
+      "hint": "make_client() must print an error and exit 2 when urlparse(ENDPOINT).hostname is not 127.0.0.1."
+    },
+    {
+      "id": "m14-no-real-keys",
+      "describe": "No real-looking access key is written into the working files",
+      "run": "ls labs/m14/work/cloud_inventory.py labs/m14/work/cloud_cleanup.py >/dev/null && { grep -rn 'AKIA' labs/m14/work/*.py || echo none_found; }",
+      "assert": {
+        "contains": "none_found"
+      },
+      "hint": "Only the fake pair testing / testing belongs in the code. Remove any real key and rotate it."
+    },
+    {
+      "id": "m14-mock-stopped",
+      "describe": "Teardown is done: nothing answers on port 5714",
+      "run": "test -f labs/m14/work/moto.pid && { curl -s --max-time 2 http://127.0.0.1:5714/ >/dev/null; echo \"curl_exit=$?\"; }",
+      "assert": {
+        "contains": "curl_exit=7"
+      },
+      "hint": "Stop the mock: kill $(cat labs/m14/work/moto.pid)"
+    }
+  ]
+}

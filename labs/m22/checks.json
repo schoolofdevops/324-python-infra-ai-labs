@@ -1,0 +1,122 @@
+{
+  "module": "m22",
+  "checks": [
+    {
+      "id": "m22-deps-pinned",
+      "describe": "The lab virtual environment has the pinned httpx and pydantic",
+      "run": "labs/m22/.venv/bin/python -c \"import httpx, pydantic, yaml; print(httpx.__version__, pydantic.__version__)\"",
+      "assert": {
+        "contains": "0.29.0 2.14.4"
+      },
+      "hint": "Create labs/m22/.venv and run pip install -r labs/m22/requirements.txt from the repo root."
+    },
+    {
+      "id": "m22-smoke-uses-v2-and-monotonic",
+      "describe": "opsgate_smoke.py validates with Pydantic v2 and times with time.monotonic()",
+      "run": "grep -q 'class ChatResponse(BaseModel)' labs/m22/opsgate_smoke.py && grep -q 'model_validate' labs/m22/opsgate_smoke.py && grep -q 'time.monotonic()' labs/m22/opsgate_smoke.py && ! grep -q 'time.time()' labs/m22/opsgate_smoke.py && ! grep -q 'parse_obj' labs/m22/opsgate_smoke.py && echo v2-ok",
+      "assert": {
+        "contains": "v2-ok"
+      },
+      "hint": "Use BaseModel, model_validate and time.monotonic(); not time.time() or parse_obj."
+    },
+    {
+      "id": "m22-rate-card",
+      "describe": "rate_card.yaml holds per-1k-token prices for prompt and completion",
+      "run": "labs/m22/.venv/bin/python -c \"import yaml; c = yaml.safe_load(open('labs/m22/rate_card.yaml')); print(c['per_1k_tokens']['prompt'], c['per_1k_tokens']['completion'])\"",
+      "assert": {
+        "contains": "0.5 1.5"
+      },
+      "hint": "Create labs/m22/rate_card.yaml with per_1k_tokens: prompt: 0.5 and completion: 1.5."
+    },
+    {
+      "id": "m22-good-response-cost",
+      "describe": "A valid response is OK with cost 0.035 and exit 0",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/chat/completions 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "matches": "^OK .*cost_usd=0\\.035 .*\\n?(.|\\n)*exit=0"
+      },
+      "hint": "cost = 10/1000*0.5 + 20/1000*1.5 = 0.035. Check estimate_cost and rate_card.yaml."
+    },
+    {
+      "id": "m22-broken-200-caught",
+      "describe": "HTTP 200 without choices is CRITICAL, exit 1",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/broken-200 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "matches": "CRITICAL .*http=200 .*choices: Field required(.|\\n)*exit=1"
+      },
+      "hint": "Validate the body with ChatResponse.model_validate and treat ValidationError as CRITICAL even when the status is 200."
+    },
+    {
+      "id": "m22-empty-content-caught",
+      "describe": "An empty completion is CRITICAL, exit 1",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/empty-content 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "matches": "CRITICAL .*at least 1 character(.|\\n)*exit=1"
+      },
+      "hint": "Message.content needs Field(min_length=1)."
+    },
+    {
+      "id": "m22-no-usage-null-cost",
+      "describe": "Missing usage gives WARN, cost_usd null (never 0.0) and exit 1",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/no-usage --format json 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "matches": "\"cost_usd\": null(.|\\n)*\"status\": \"WARN\"(.|\\n)*exit=1"
+      },
+      "hint": "estimate_cost must return None when usage is None."
+    },
+    {
+      "id": "m22-no-usage-not-zero",
+      "describe": "Missing usage is never reported as a zero cost",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/no-usage 2>/dev/null",
+      "assert": {
+        "absent": "cost_usd=0"
+      },
+      "hint": "Return None, not 0.0, when usage is missing."
+    },
+    {
+      "id": "m22-timeout-exit-2",
+      "describe": "A slow endpoint is UNKNOWN and exits 2",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/slow --timeout 0.5 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "matches": "UNKNOWN .*timeout after 0\\.5s(.|\\n)*exit=2"
+      },
+      "hint": "Catch httpx.TimeoutException and return exit code 2 when any finding is UNKNOWN."
+    },
+    {
+      "id": "m22-retry-capped-at-3",
+      "describe": "Retries stop at 3 attempts even when more are requested",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/unavailable --attempts 9 2>/dev/null",
+      "assert": {
+        "contains": "attempts=3"
+      },
+      "hint": "Cap attempts with min(attempts, MAX_ATTEMPTS) where MAX_ATTEMPTS = 3."
+    },
+    {
+      "id": "m22-prompt-not-in-output",
+      "describe": "The prompt text appears in neither stdout nor the log",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --prompt canary-prompt-8841 2>&1 | grep -c canary-prompt-8841",
+      "assert": {
+        "matches": "^0$"
+      },
+      "hint": "Log prompt_chars and prompt_sha256 only; never the prompt text."
+    },
+    {
+      "id": "m22-log-has-hash-and-length",
+      "describe": "The log records prompt length and a hash instead",
+      "run": "labs/m22/.venv/bin/python labs/m22/mock_server.py >/dev/null 2>&1 & PID=$!; trap 'kill $PID 2>/dev/null' EXIT; for i in $(seq 1 30); do curl -s -m 1 -o /dev/null http://127.0.0.1:8722/health && break; sleep 0.2; done; labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --only /v1/chat/completions 2>&1 >/dev/null",
+      "assert": {
+        "matches": "prompt_chars=\\d+ prompt_sha256=[0-9a-f]{8}"
+      },
+      "hint": "Log len(prompt) and a short sha256 digest."
+    },
+    {
+      "id": "m22-bad-usage-exit-2",
+      "describe": "A usage error exits 2",
+      "run": "labs/m22/.venv/bin/python labs/m22/opsgate_smoke.py --attempts 0 2>/dev/null; echo \"exit=$?\"",
+      "assert": {
+        "contains": "exit=2"
+      },
+      "hint": "argparse errors exit 2; reject --attempts below 1 with parser.error."
+    }
+  ]
+}

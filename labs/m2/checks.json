@@ -1,0 +1,124 @@
+{
+  "checks": [
+    {
+      "id": "venv-isolated",
+      "describe": "labs/m2/.venv exists and runs isolated from base Python",
+      "run": "labs/m2/.venv/bin/python3 -c 'import sys; print(sys.prefix != sys.base_prefix)'",
+      "assert": {
+        "contains": "True"
+      },
+      "weight": 2,
+      "hint": "Run `python3 -m venv labs/m2/.venv` from the repository root in Part A."
+    },
+    {
+      "id": "gitignore-covers-venv",
+      "describe": "labs/m2/.gitignore excludes .venv/ from Git tracking",
+      "run": "git check-ignore -v labs/m2/.venv/pyvenv.cfg",
+      "assert": {
+        "contains": "labs/m2/.gitignore:1:.venv/"
+      },
+      "weight": 2,
+      "hint": "Make sure `labs/m2/.gitignore` has `.venv/` on line 1 and that `labs/m2/.venv` exists."
+    },
+    {
+      "id": "handover-clean-run",
+      "describe": "labs/m2/handover.py prints the gpu-host-01 R01 handover header",
+      "run": "labs/m2/.venv/bin/python3 labs/m2/handover.py",
+      "assert": {
+        "contains": "=== Shift Handover: gpu-host-01 (R01 / SN-9001) ==="
+      },
+      "weight": 2,
+      "hint": "Run `labs/m2/.venv/bin/python3 labs/m2/handover.py` from the repository root."
+    },
+    {
+      "id": "handover-binary-gib",
+      "describe": "labs/m2/handover.py converts 42.5 GiB using binary 1024**3 bytes",
+      "run": "labs/m2/.venv/bin/python3 labs/m2/handover.py",
+      "assert": {
+        "contains": "42.5 GiB of 512.0 GiB (45634027520 bytes)"
+      },
+      "weight": 1,
+      "hint": "Check `BYTES_PER_GIB = 1024 ** 3` in `labs/m2/handover.py`."
+    },
+    {
+      "id": "handover-baseline-restored",
+      "describe": "free_disk_gib is back to 42.5 after the Part B edit",
+      "run": "grep -n '^free_disk_gib = ' labs/m2/handover.py",
+      "assert": {
+        "contains": "free_disk_gib = 42.5"
+      },
+      "weight": 1,
+      "hint": "In Part B, change `free_disk_gib` back to `42.5` and save the file."
+    },
+    {
+      "id": "syntax-error-reported",
+      "describe": "a missing parenthesis fails with SyntaxError and exit code 1",
+      "run": "labs/m2/.venv/bin/python3 -c 'print(\"start\"); print(\"missing close\"'",
+      "assert": {
+        "exit": 1
+      },
+      "weight": 1,
+      "hint": "Run the one-line broken snippet from Part D exactly as written."
+    },
+    {
+      "id": "broken-runtime-exits-nonzero",
+      "describe": "labs/m2/broken_runtime.py is unmodified and exits with code 1",
+      "run": "labs/m2/.venv/bin/python3 labs/m2/broken_runtime.py",
+      "assert": {
+        "exit": 1
+      },
+      "weight": 1,
+      "hint": "Keep `labs/m2/broken_runtime.py` unchanged (`total_disk_gib = 0.0`); apply your fix to the copy in `/tmp`."
+    },
+    {
+      "id": "stdout-file-has-report",
+      "describe": "/tmp/handover.out holds the report written by the clean run",
+      "run": "cat /tmp/handover.out",
+      "assert": {
+        "contains": "Used disk : 469.5 GiB"
+      },
+      "weight": 2,
+      "hint": "Run the redirect command in Part C: `... > /tmp/handover.out 2> /tmp/handover.err`."
+    },
+    {
+      "id": "stderr-file-empty-on-success",
+      "describe": "/tmp/handover.err is 0 bytes after a clean run",
+      "run": "test -f /tmp/handover.err && wc -c < /tmp/handover.err | tr -d ' '",
+      "assert": {
+        "matches": "^0$"
+      },
+      "weight": 1,
+      "hint": "Run the redirect command in Part C and make sure `handover.py` has no errors."
+    },
+    {
+      "id": "runtime-stderr-traceback",
+      "describe": "/tmp/runtime.err holds the ZeroDivisionError traceback",
+      "run": "cat /tmp/runtime.err",
+      "assert": {
+        "contains": "ZeroDivisionError: float division by zero"
+      },
+      "weight": 2,
+      "hint": "Run `broken_runtime.py` with `2> /tmp/runtime.err` in Part D."
+    },
+    {
+      "id": "runtime-stdout-empty",
+      "describe": "/tmp/runtime.out is 0 bytes because the crash came before any print",
+      "run": "test -f /tmp/runtime.out && wc -c < /tmp/runtime.out | tr -d ' '",
+      "assert": {
+        "matches": "^0$"
+      },
+      "weight": 1,
+      "hint": "Run `broken_runtime.py` with `> /tmp/runtime.out` in Part D."
+    },
+    {
+      "id": "fixed-runtime-resolves-zero-div",
+      "describe": "/tmp/fixed_runtime.py sets total_disk_gib = 512.0 and prints 75.0% used",
+      "run": "labs/m2/.venv/bin/python3 /tmp/fixed_runtime.py",
+      "assert": {
+        "contains": "Disk usage : 75.0% used (128.0 GiB free of 512.0 GiB)"
+      },
+      "weight": 3,
+      "hint": "Copy `labs/m2/broken_runtime.py` to `/tmp/fixed_runtime.py` and set `total_disk_gib = 512.0` on line 7."
+    }
+  ]
+}

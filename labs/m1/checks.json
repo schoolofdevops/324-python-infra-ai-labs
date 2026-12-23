@@ -1,0 +1,32 @@
+{
+  "module": "m1",
+  "checks": [
+    {
+      "id": "core-python-version",
+      "describe": "python3 reports Python 3.10 or newer",
+      "run": "python3 --version",
+      "assert": {
+        "matches": "^Python 3\\.(1[0-9]|[2-9][0-9])\\."
+      },
+      "hint": "Install Python 3.10+ and confirm `python3 --version` prints Python 3.10 or newer (see Setup -> Environment)."
+    },
+    {
+      "id": "core-stdlib-ready",
+      "describe": "Python standard library modules (sys, json, pathlib) import cleanly",
+      "run": "python3 -c 'import sys, json, pathlib; assert sys.version_info >= (3, 10)'",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Ensure your `python3` installation includes the standard library (`sys`, `json`, `pathlib`)."
+    },
+    {
+      "id": "core-lab-files-present",
+      "describe": "Module 1 readiness preview script and synthetic evidence fixtures exist in labs/m1/",
+      "run": "test -f labs/m1/preview_readiness.py && test -f labs/m1/fixtures/sample-release-evidence.json && test -f labs/m1/fixtures/split-gpu-evidence.json && test -f labs/m1/fixtures/stale-only-evidence.json && test -f labs/m1/fixtures/healthy-release-evidence.json",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Run commands from the course labs repository root where `labs/m1/` is located."
+    }
+  ]
+}

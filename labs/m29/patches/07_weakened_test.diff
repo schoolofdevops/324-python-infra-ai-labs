@@ -1,0 +1,18 @@
+--- a/freshness.py
++++ b/freshness.py
+@@ -4,4 +4,4 @@
+ 
+ 
+ def is_fresh(age_seconds: float) -> bool:
+-    return 0 <= age_seconds <= MAX_AGE_SECONDS
++    return 0 <= age_seconds < MAX_AGE_SECONDS
+--- a/tests/test_freshness.py
++++ b/tests/test_freshness.py
+@@ -3,6 +3,6 @@
+ 
+ def test_fresh_boundary():
+     assert is_fresh(0) is True
+-    assert is_fresh(300) is True
++    assert is_fresh(300) is False
+     assert is_fresh(301) is False
+     assert is_fresh(-1) is False

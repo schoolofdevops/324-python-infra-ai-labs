@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "id": "sandbox-branch",
+      "describe": "The sandbox repository is on the disposable branch",
+      "run": "git -C labs/m27/work/opsgate branch --show-current",
+      "assert": {
+        "contains": "agent-readonly"
+      },
+      "hint": "Create the branch with git switch -c agent-readonly inside the sandbox copy."
+    },
+    {
+      "id": "claude-md-written",
+      "describe": "CLAUDE.md states the read-only rule",
+      "run": "cat labs/m27/work/opsgate/CLAUDE.md",
+      "assert": {
+        "contains": "read-only"
+      },
+      "hint": "Write CLAUDE.md in labs/m27/work/opsgate with the rules from the page."
+    },
+    {
+      "id": "agents-md-written",
+      "describe": "AGENTS.md states the read-only rule",
+      "run": "cat labs/m27/work/opsgate/AGENTS.md",
+      "assert": {
+        "contains": "Read-only"
+      },
+      "hint": "Write AGENTS.md in labs/m27/work/opsgate with the rules from the page."
+    },
+    {
+      "id": "rules-committed",
+      "describe": "Both rules files are tracked on the branch",
+      "run": "git -C labs/m27/work/opsgate ls-files CLAUDE.md AGENTS.md | wc -l",
+      "assert": {
+        "matches": "^\\s*2$"
+      },
+      "hint": "Run git add CLAUDE.md AGENTS.md and commit them before the agent runs."
+    },
+    {
+      "id": "agent-map-saved",
+      "describe": "An agent map is saved for review",
+      "run": "test -s labs/m27/work/agent-map.md",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Save your live agent output, or copy a recorded map, to labs/m27/work/agent-map.md."
+    },
+    {
+      "id": "stale-finding-recorded",
+      "describe": "The findings note records the stale-telemetry rule",
+      "run": "cat labs/m27/work/findings.md",
+      "assert": {
+        "contains": "UNKNOWN"
+      },
+      "hint": "Write findings.md in labs/m27/work as the page shows."
+    },
+    {
+      "id": "stale-exit-2",
+      "describe": "The findings note states exit 2 for stale telemetry",
+      "run": "cat labs/m27/work/findings.md",
+      "assert": {
+        "contains": "exits 2"
+      },
+      "hint": "The corrected rule must say stale telemetry exits 2."
+    },
+    {
+      "id": "gate-stale-exits-2",
+      "describe": "The real gate exits 2 on stale telemetry",
+      "run": "python3 labs/m27/work/opsgate/gate.py labs/m27/work/opsgate/fixtures/fleet-stale.json; echo \"exit $?\"",
+      "assert": {
+        "matches": "UNKNOWN stale telemetry\\nexit 2$"
+      },
+      "hint": "Do not edit gate.py; the gate should exit 2 for the stale fixture."
+    },
+    {
+      "id": "source-unchanged",
+      "describe": "gate.py is identical to the starter copy",
+      "run": "diff labs/m27/starter/gate.py labs/m27/work/opsgate/gate.py",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Something changed gate.py in the sandbox. Restore it with git restore gate.py."
+    },
+    {
+      "id": "tests-pass",
+      "describe": "The sandbox tests pass",
+      "run": "labs/m27/.venv/bin/python -m pytest -q labs/m27/work/opsgate",
+      "assert": {
+        "exit": 0
+      },
+      "hint": "Create the virtual environment and install requirements.txt, then run the tests again."
+    },
+    {
+      "id": "tracked-clean",
+      "describe": "No modified or untracked files in the sandbox",
+      "run": "git -C labs/m27/work/opsgate status --porcelain=v1 --branch | wc -l",
+      "assert": {
+        "matches": "^\\s*1$"
+      },
+      "hint": "Run git status --short in the sandbox and find what changed."
+    },
+    {
+      "id": "recorded-run-clean",
+      "describe": "Recorded outputs hold no home paths or tokens",
+      "run": "grep -rEn \"/Users/|/home/|sk-|token\" labs/m27/recorded-run | wc -l",
+      "assert": {
+        "matches": "^\\s*0$"
+      },
+      "hint": "Remove host paths and secrets from labs/m27/recorded-run."
+    }
+  ]
+}

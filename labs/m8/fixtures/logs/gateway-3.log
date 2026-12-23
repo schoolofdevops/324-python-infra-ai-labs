@@ -1,0 +1,4 @@
+2026-05-10T12:25:01Z ERROR support-llm upstream returned 503
+2026-05-10T12:30:00Z INFO support-llm request ok latency_ms=388
+ERROR support-llm line with no timestamp at all
+2026-05-10T12:36:00Z WARN support-llm clock check from gpu-host-03

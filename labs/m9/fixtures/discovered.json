@@ -1,0 +1,42 @@
+[
+  {
+    "hostname": "gpu-host-01",
+    "rack": "R01",
+    "serial": "SN-9001",
+    "free_disk_gib": 42.5,
+    "total_disk_gib": 512.0,
+    "power_redundant": true,
+    "telemetry_age_seconds": 45,
+    "free_gpus": 2
+  },
+  {
+    "hostname": "gpu-host-02",
+    "rack": "R01",
+    "serial": "SN-9002",
+    "free_disk_gib": 120.0,
+    "total_disk_gib": 512.0,
+    "power_redundant": false,
+    "telemetry_age_seconds": 15,
+    "free_gpus": 2
+  },
+  {
+    "hostname": "app-node-01",
+    "rack": "R01",
+    "serial": "SN-9003",
+    "free_disk_gib": 200.0,
+    "total_disk_gib": 512.0,
+    "power_redundant": true,
+    "telemetry_age_seconds": 10,
+    "free_gpus": 0
+  },
+  {
+    "hostname": "ghost-host-01",
+    "rack": "R02",
+    "serial": "SN-9999",
+    "free_disk_gib": 100.0,
+    "total_disk_gib": 200.0,
+    "power_redundant": true,
+    "telemetry_age_seconds": 5,
+    "free_gpus": 0
+  }
+]

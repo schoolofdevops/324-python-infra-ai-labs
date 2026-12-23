@@ -1,0 +1,14 @@
+$ python3 device_gate.py telemetry.json 2026-12-23T12:00:00+00:00
+Traceback (most recent call last):
+  File "device_gate.py", line 24, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "device_gate.py", line 19, in main
+    results = [classify(d, now) for d in devices]
+               ~~~~~~~~^^^^^^^^
+  File "device_gate.py", line 9, in classify
+    free = device["memory_free_mib"]
+           ~~~~~~^^^^^^^^^^^^^^^^^^^
+KeyError: 'memory_free_mib'
+$ echo $?
+1

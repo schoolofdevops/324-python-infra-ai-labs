@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.bak
+freshness.py
+test_freshness.py
+client.py
+test_client.py
+loader.py
+test_loader.py
+safe_loader.py
+test_optional.py

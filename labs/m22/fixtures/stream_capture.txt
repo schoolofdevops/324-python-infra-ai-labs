@@ -1,0 +1,16 @@
+# Sample of a streaming chat completion, written for this lab; the times are made up. Each "# t=" line is the number of
+# seconds after the request was sent when the next event arrived.
+# t=0.412
+data: {"choices":[{"index":0,"delta":{"role":"assistant"}}]}
+
+# t=0.455
+data: {"choices":[{"index":0,"delta":{"content":"Hello"}}]}
+
+# t=0.498
+data: {"choices":[{"index":0,"delta":{"content":", world"}}]}
+
+# t=0.541
+data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+# t=0.542
+data: [DONE]

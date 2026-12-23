@@ -1,0 +1,12 @@
+--- a/classifier.py
++++ b/classifier.py
+@@ -10,6 +10,9 @@
+     if age is not None and (age < 0 or age > MAX_AGE_SECONDS):
+         return "UNKNOWN"
+ 
++    if host.get("in_maintenance") is True:
++        return "OK"
++
+     if disk < 10.0:
+         return "CRITICAL"
+     if disk < 25.0:

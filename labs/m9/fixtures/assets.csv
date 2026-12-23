@@ -1,0 +1,6 @@
+serial,hostname,rack,model,disk_mib
+SN-9001,gpu-host-01,R01,H100-Node,262144
+SN-9002,gpu-host-02,R01,H100-Node,524288
+SN-9003,app-node-01,R02,CPU-Node,524288
+SN-9004,gpu-host-03,R01,A100-Node,524288
+SN-9002,gpu-host-02-dup,R01,H100-Node,524288

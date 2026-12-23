@@ -1,0 +1,42 @@
+{
+  "organization": "CloudPulse",
+  "service": "support-llm",
+  "required_single_node_gpus": 2,
+  "hosts": [
+    {
+      "hostname": "gpu-host-01",
+      "rack": "R01",
+      "serial": "SN-9001",
+      "free_disk_gib": 42.5,
+      "total_disk_gib": 512.0,
+      "power_redundant": true,
+      "telemetry_age_seconds": 45,
+      "free_gpus": 1
+    },
+    {
+      "hostname": "gpu-host-02",
+      "rack": "R01",
+      "serial": "SN-9002",
+      "free_disk_gib": 64.0,
+      "total_disk_gib": 512.0,
+      "power_redundant": true,
+      "telemetry_age_seconds": 540,
+      "free_gpus": 2
+    }
+  ],
+  "inference_probe": {
+    "endpoint": "http://10.20.4.15:8000/v1/chat/completions",
+    "http_status": 200,
+    "body": {
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Ticket routed to billing queue."
+          }
+        }
+      ]
+    }
+  }
+}
